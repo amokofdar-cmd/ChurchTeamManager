@@ -1,4 +1,5 @@
-import { useTeamStore } from '../../src/stores/teamStore';
+import { renderHook } from '@testing-library/react-native';
+import { useTeamStore, useFilteredMembers } from '../../src/stores/teamStore';
 import type { Profile } from '../../src/types/database';
 
 jest.mock('../../src/services/profiles', () => ({
@@ -41,24 +42,24 @@ describe('TeamStore', () => {
     expect(state.error).toBeNull();
   });
 
-  it('getFilteredMembers returns all when no search query', () => {
+  it('useFilteredMembers returns all when no search query', () => {
     useTeamStore.setState({ members: mockMembers, searchQuery: '' });
-    const filtered = useTeamStore.getState().getFilteredMembers();
-    expect(filtered).toHaveLength(3);
+    const { result } = renderHook(() => useFilteredMembers());
+    expect(result.current).toHaveLength(3);
   });
 
-  it('getFilteredMembers filters by name', () => {
+  it('useFilteredMembers filters by name', () => {
     useTeamStore.setState({ members: mockMembers, searchQuery: 'alice' });
-    const filtered = useTeamStore.getState().getFilteredMembers();
-    expect(filtered).toHaveLength(1);
-    expect(filtered[0].full_name).toBe('Alice Admin');
+    const { result } = renderHook(() => useFilteredMembers());
+    expect(result.current).toHaveLength(1);
+    expect(result.current[0].full_name).toBe('Alice Admin');
   });
 
-  it('getFilteredMembers filters by role', () => {
+  it('useFilteredMembers filters by role', () => {
     useTeamStore.setState({ members: mockMembers, searchQuery: 'lead' });
-    const filtered = useTeamStore.getState().getFilteredMembers();
-    expect(filtered).toHaveLength(1);
-    expect(filtered[0].full_name).toBe('Bob Lead');
+    const { result } = renderHook(() => useFilteredMembers());
+    expect(result.current).toHaveLength(1);
+    expect(result.current[0].full_name).toBe('Bob Lead');
   });
 
   it('updateMemberRole updates the member in state', async () => {

@@ -14,7 +14,8 @@ export default function RegisterScreen() {
   const { signUp, isLoading, error, clearError } = useAuthStore();
 
   const passwordsMatch = password === confirmPassword;
-  const isValid = fullName.trim() && email.trim() && password.length >= 6 && passwordsMatch;
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const isValid = fullName.trim() && isValidEmail && password.length >= 6 && passwordsMatch;
 
   const handleRegister = async () => {
     if (!isValid) return;
@@ -70,6 +71,7 @@ export default function RegisterScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
+            error={email.length > 0 && !isValidEmail ? 'Please enter a valid email address' : undefined}
           />
 
           <Input

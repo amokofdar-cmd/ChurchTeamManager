@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useMemo } from 'react';
 import type { Profile, Role } from '../types/database';
 import * as profileService from '../services/profiles';
 
@@ -12,10 +13,9 @@ interface TeamState {
   updateMemberRole: (userId: string, role: Role) => Promise<void>;
   deactivateMember: (userId: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
-  getFilteredMembers: () => Profile[];
 }
 
-export const useTeamStore = create<TeamState>()((set, get) => ({
+export const useTeamStore = create<TeamState>()((set) => ({
   members: [],
   isLoading: false,
   error: null,
@@ -56,9 +56,14 @@ export const useTeamStore = create<TeamState>()((set, get) => ({
   },
 
   setSearchQuery: (query) => set({ searchQuery: query }),
+}));
 
-  getFilteredMembers: () => {
-    const { members, searchQuery } = get();
+/** Derived selector hook: returns filtered members reactively via Zustand selectors + useMemo */
+export function useFilteredMembers(): Profile[] {
+  const members = useTeamStore((s) => s.members);
+  const searchQuery = useTeamStore((s) => s.searchQuery);
+
+  return useMemo(() => {
     if (!searchQuery.trim()) return members;
     const q = searchQuery.toLowerCase();
     return members.filter(
@@ -66,5 +71,5 @@ export const useTeamStore = create<TeamState>()((set, get) => ({
         m.full_name.toLowerCase().includes(q) ||
         m.role.toLowerCase().includes(q)
     );
-  },
-}));
+  }, [members, searchQuery]);
+}

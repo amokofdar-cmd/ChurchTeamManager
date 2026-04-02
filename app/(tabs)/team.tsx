@@ -1,75 +1,76 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { View, Text, FlatList, TextInput, Alert, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useTeamStore } from '../../src/stores/teamStore';
+import { useTeamStore, useFilteredMembers } from '../../src/stores/teamStore';
 import { useAuthStore } from '../../src/stores/authStore';
 import { MemberCard } from '../../src/components/MemberCard';
 import { EmptyState } from '../../src/components/EmptyState';
+import { SkeletonCard } from '../../src/components/SkeletonCard';
 import type { Profile, Role } from '../../src/types/database';
 
 export default function TeamScreen() {
-  const { members, isLoading, fetchMembers, searchQuery, setSearchQuery, getFilteredMembers, updateMemberRole, deactivateMember } = useTeamStore();
+  const fetchMembers = useTeamStore((s) => s.fetchMembers);
+  const isLoading = useTeamStore((s) => s.isLoading);
+  const members = useTeamStore((s) => s.members);
+  const searchQuery = useTeamStore((s) => s.searchQuery);
+  const setSearchQuery = useTeamStore((s) => s.setSearchQuery);
+  const updateMemberRole = useTeamStore((s) => s.updateMemberRole);
+  const deactivateMember = useTeamStore((s) => s.deactivateMember);
   const profile = useAuthStore((s) => s.profile);
   const isAdmin = profile?.role === 'admin';
-  const [selectedMember, setSelectedMember] = useState<Profile | null>(null);
+
+  const filteredMembers = useFilteredMembers();
 
   useEffect(() => {
     fetchMembers();
-  }, []);
+  }, [fetchMembers]);
 
-  const filteredMembers = getFilteredMembers();
+  const handleMemberPress = useCallback(
+    (member: Profile) => {
+      if (!isAdmin || member.id === profile?.id) return;
 
-  const handleMemberPress = (member: Profile) => {
-    if (!isAdmin || member.id === profile?.id) return;
-    setSelectedMember(member);
-    showMemberActions(member);
-  };
+      const roleOptions: Role[] = ['admin', 'lead', 'member'];
+      const otherRoles = roleOptions.filter((r) => r !== member.role);
 
-  const showMemberActions = (member: Profile) => {
-    const roleOptions: Role[] = ['admin', 'lead', 'member'];
-    const otherRoles = roleOptions.filter((r) => r !== member.role);
-
-    Alert.alert(
-      member.full_name,
-      `Current role: ${member.role}`,
-      [
-        ...otherRoles.map((role) => ({
-          text: `Change to ${role}`,
-          onPress: () => handleRoleChange(member.id, role),
-        })),
-        {
-          text: 'Deactivate',
-          style: 'destructive' as const,
-          onPress: () => confirmDeactivate(member),
-        },
-        { text: 'Cancel', style: 'cancel' as const },
-      ]
-    );
-  };
-
-  const handleRoleChange = async (userId: string, role: Role) => {
-    try {
-      await updateMemberRole(userId, role);
-    } catch (err) {
-      Alert.alert('Error', 'Failed to update role');
-    }
-  };
-
-  const confirmDeactivate = (member: Profile) => {
-    Alert.alert(
-      'Deactivate Member',
-      `Are you sure you want to deactivate ${member.full_name}? They will no longer appear in the team directory.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Deactivate',
-          style: 'destructive',
-          onPress: () => deactivateMember(member.id),
-        },
-      ]
-    );
-  };
+      Alert.alert(
+        member.full_name,
+        `Current role: ${member.role}`,
+        [
+          ...otherRoles.map((role) => ({
+            text: `Change to ${role}`,
+            onPress: async () => {
+              try {
+                await updateMemberRole(member.id, role);
+              } catch {
+                Alert.alert('Error', 'Failed to update role');
+              }
+            },
+          })),
+          {
+            text: 'Deactivate',
+            style: 'destructive' as const,
+            onPress: () => {
+              Alert.alert(
+                'Deactivate Member',
+                `Are you sure you want to deactivate ${member.full_name}? They will no longer appear in the team directory.`,
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Deactivate',
+                    style: 'destructive',
+                    onPress: () => deactivateMember(member.id),
+                  },
+                ]
+              );
+            },
+          },
+          { text: 'Cancel', style: 'cancel' as const },
+        ]
+      );
+    },
+    [isAdmin, profile?.id, updateMemberRole, deactivateMember]
+  );
 
   const renderMember = useCallback(
     ({ item }: { item: Profile }) => (
@@ -79,8 +80,11 @@ export default function TeamScreen() {
         showActions={isAdmin && item.id !== profile?.id}
       />
     ),
-    [isAdmin, profile?.id]
+    [isAdmin, profile?.id, handleMemberPress]
   );
+
+  // Show skeleton on first load (no members yet + loading)
+  const isFirstLoad = members.length === 0 && isLoading;
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900" edges={['top']}>
@@ -110,7 +114,14 @@ export default function TeamScreen() {
         </View>
       </View>
 
-      {filteredMembers.length === 0 && !isLoading ? (
+      {isFirstLoad ? (
+        <View className="px-4 pt-2">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </View>
+      ) : filteredMembers.length === 0 && !isLoading ? (
         <EmptyState
           icon="people-outline"
           title={searchQuery ? 'No matches' : 'No team members yet'}

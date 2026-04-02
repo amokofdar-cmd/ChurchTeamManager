@@ -1,14 +1,10 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from 'react-native';
-import { useSettingsStore } from '../../src/stores/settingsStore';
+import { useColorScheme } from 'nativewind';
 
 export default function TabLayout() {
-  const systemColorScheme = useColorScheme();
-  const theme = useSettingsStore((s) => s.theme);
-
-  const isDark =
-    theme === 'dark' || (theme === 'system' && systemColorScheme === 'dark');
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   return (
     <Tabs

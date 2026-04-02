@@ -2,9 +2,23 @@ import '../global.css';
 import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'nativewind';
 import { useAuthStore } from '../src/stores/authStore';
+import { useSettingsStore } from '../src/stores/settingsStore';
 import { supabase } from '../src/services/supabase';
 import { View, ActivityIndicator } from 'react-native';
+
+/** Syncs the settings store theme preference to NativeWind's color scheme */
+function ThemeSync() {
+  const theme = useSettingsStore((s) => s.theme);
+  const { setColorScheme } = useColorScheme();
+
+  useEffect(() => {
+    setColorScheme(theme);
+  }, [theme, setColorScheme]);
+
+  return null;
+}
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { session, isInitialized, initialize, setSession } = useAuthStore();
@@ -45,9 +59,12 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
+  const { colorScheme } = useColorScheme();
+
   return (
     <AuthGate>
-      <StatusBar style="auto" />
+      <ThemeSync />
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="auth" />
         <Stack.Screen name="(tabs)" />

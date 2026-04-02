@@ -9,6 +9,9 @@ import { subscribeToClockIns, subscribeToTasks } from '../../src/services/events
 import { supabase } from '../../src/services/supabase';
 import { Button } from '../../src/components/Button';
 import { Input } from '../../src/components/Input';
+import { SelfieCamera } from '../../src/components/SelfieCamera';
+import { usePhotoCapture } from '../../src/hooks/usePhotoCapture';
+import { uploadClockInSelfie } from '../../src/services/storage';
 import type { Task, ClockIn } from '../../src/types/database';
 
 export default function EventDetailScreen() {
@@ -24,6 +27,9 @@ export default function EventDetailScreen() {
 
   const [showAddTask, setShowAddTask] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [showCamera, setShowCamera] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const { photo, isCapturing, takeSelfie, clearPhoto } = usePhotoCapture();
 
   useEffect(() => {
     if (!id) return;
@@ -42,15 +48,29 @@ export default function EventDetailScreen() {
 
   const isClocked = clockIns.some((c) => c.user_id === profile?.id);
 
-  const handleClockIn = async () => {
+  const handleClockIn = () => {
     if (!profile || !id) return;
-    // In a real implementation, this would open the camera for a selfie
-    // For now, use a placeholder URL
+    setShowCamera(true);
+  };
+
+  const handleSelfieAccept = async (uri: string, base64: string) => {
+    if (!profile || !id) return;
+    setIsUploading(true);
     try {
-      await clockIn(id, profile.id, `https://placeholder.com/selfie/${profile.id}`);
+      const selfieUrl = await uploadClockInSelfie(id, profile.id, base64);
+      await clockIn(id, profile.id, selfieUrl);
+      setShowCamera(false);
+      clearPhoto();
     } catch {
-      Alert.alert('Error', 'Failed to clock in');
+      Alert.alert('Error', 'Failed to clock in. Please try again.');
+    } finally {
+      setIsUploading(false);
     }
+  };
+
+  const handleCameraCancel = () => {
+    setShowCamera(false);
+    clearPhoto();
   };
 
   const handleCompleteTask = (task: Task) => {
@@ -193,6 +213,18 @@ export default function EventDetailScreen() {
         </View>
         <View className="h-8" />
       </ScrollView>
+
+      {showCamera ? (
+        <SelfieCamera
+          onAccept={handleSelfieAccept}
+          onCancel={handleCameraCancel}
+          photoUri={photo?.uri ?? null}
+          isCapturing={isCapturing || isUploading}
+          onCapture={takeSelfie}
+          onRetake={clearPhoto}
+          base64={photo?.base64 ?? null}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

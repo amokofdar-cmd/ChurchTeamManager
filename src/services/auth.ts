@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import type { ProfileInsert } from '../types/database';
 
 export async function signUp(email: string, password: string, fullName: string) {
   const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -13,16 +12,8 @@ export async function signUp(email: string, password: string, fullName: string) 
   if (authError) throw authError;
   if (!authData.user) throw new Error('Registration failed');
 
-  const profile: ProfileInsert = {
-    id: authData.user.id,
-    full_name: fullName,
-  };
-
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .insert(profile);
-
-  if (profileError) throw profileError;
+  // Profile row is created automatically by the handle_new_user trigger
+  // in supabase/migrations/001_profiles.sql — no explicit insert needed.
 
   return authData;
 }

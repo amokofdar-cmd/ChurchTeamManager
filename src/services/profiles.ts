@@ -57,7 +57,10 @@ export async function updateRole(userId: string, role: Profile['role']): Promise
 }
 
 export async function inviteMember(email: string): Promise<void> {
-  const { error } = await supabase.auth.admin.inviteUserByEmail(email);
+  // Admin invite requires service-role key — must be done via Edge Function
+  const { error } = await supabase.functions.invoke('invite-member', {
+    body: { email },
+  });
   if (error) throw error;
 }
 

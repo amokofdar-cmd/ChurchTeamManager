@@ -43,7 +43,7 @@ CREATE POLICY "Admins can update any profile"
   USING (
     EXISTS (
       SELECT 1 FROM profiles
-      WHERE id = auth.uid() AND role = 'admin'
+      WHERE id = auth.uid() AND role = 'admin' AND is_active = true
     )
   );
 

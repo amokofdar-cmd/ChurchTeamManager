@@ -3,7 +3,7 @@ import { View, Text, ScrollView, Image, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../src/stores/authStore';
-import { updateProfile, uploadAvatar } from '../../src/services/profiles';
+import { updateProfile } from '../../src/services/profiles';
 import { Input } from '../../src/components/Input';
 import { Button } from '../../src/components/Button';
 import { RoleBadge } from '../../src/components/RoleBadge';

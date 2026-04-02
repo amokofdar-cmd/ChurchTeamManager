@@ -29,7 +29,7 @@ describe('Auth Service', () => {
   });
 
   describe('signUp', () => {
-    it('creates user and inserts profile', async () => {
+    it('creates user via supabase auth (profile created by DB trigger)', async () => {
       const mockUser = { id: 'user-123' };
       supabase.auth.signUp.mockResolvedValue({
         data: { user: mockUser, session: {} },
@@ -43,7 +43,8 @@ describe('Auth Service', () => {
         password: 'password',
         options: { data: { full_name: 'Test User' } },
       });
-      expect(supabase.from).toHaveBeenCalledWith('profiles');
+      // Profile is created by handle_new_user trigger, NOT by client insert
+      expect(supabase.from).not.toHaveBeenCalled();
       expect(result.user).toEqual(mockUser);
     });
 

@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../services/supabase';
+import {
+  computeAttendanceStats,
+  computeTaskStats,
+  computeEquipmentStats,
+  computeCapacityInsight,
+  type AttendanceStats,
+  type TaskStats,
+  type EquipmentStats,
+  type CapacityInsight,
+} from '../services/analytics';
+import type { Event, ClockIn, Task, Profile, Equipment } from '../types/database';
+
+type DateRange = '7d' | '30d' | '90d';
+
+function daysAgo(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString();
+}
+
+function rangeToDays(range: DateRange): number {
+  return range === '7d' ? 7 : range === '30d' ? 30 : 90;
+}
+
+export interface AnalyticsData {
+  attendanceStats: AttendanceStats[];
+  taskStats: TaskStats[];
+  equipmentStats: EquipmentStats;
+  capacityInsight: CapacityInsight;
+  attendanceOverTime: { label: string; rate: number }[];
+  isLoading: boolean;
+  error: string | null;
+}
+
+export function useAnalytics(dateRange: DateRange): AnalyticsData {
+  const [data, setData] = useState<Omit<AnalyticsData, 'isLoading' | 'error'>>({
+    attendanceStats: [],
+    taskStats: [],
+    equipmentStats: { totalItems: 0, available: 0, inUse: 0, maintenance: 0, unaccounted: 0 },
+    capacityInsight: { needMorePeople: false, reason: 'Loading...', evidence: '', setupTimeTrend: 'stable' },
+    attendanceOverTime: [],
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchData() {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const cutoff = daysAgo(rangeToDays(dateRange));
+
+        const [eventsRes, clockInsRes, tasksRes, profilesRes, equipmentRes] = await Promise.all([
+          supabase.from('events').select('*').gte('starts_at', cutoff).order('starts_at'),
+          supabase.from('clock_ins').select('*, user:profiles!user_id(*)').gte('clocked_in_at', cutoff),
+          supabase.from('tasks').select('*, assigned_user:profiles!assigned_to(*)').gte('created_at', cutoff),
+          supabase.from('profiles').select('*').eq('is_active', true),
+          supabase.from('equipment').select('*').neq('status', 'retired'),
+        ]);
+
+        if (cancelled) return;
+
+        const events = (eventsRes.data ?? []) as Event[];
+        const clockIns = (clockInsRes.data ?? []) as ClockIn[];
+        const tasks = (tasksRes.data ?? []) as Task[];
+        const profiles = (profilesRes.data ?? []) as Profile[];
+        const equipment = (equipmentRes.data ?? []) as Equipment[];
+
+        const attendanceStats = computeAttendanceStats(events, clockIns, profiles);
+        const taskStats = computeTaskStats(tasks);
+        const equipmentStats = computeEquipmentStats(equipment);
+        const capacityInsight = computeCapacityInsight(events, tasks, clockIns);
+
+        // Compute attendance rate over time (group events by week/day)
+        const completedEvents = events.filter((e) => e.status === 'completed' || e.status === 'active');
+        const attendanceOverTime = computeAttendanceOverTime(completedEvents, clockIns, profiles.length);
+
+        setData({ attendanceStats, taskStats, equipmentStats, capacityInsight, attendanceOverTime });
+      } catch (err) {
+        if (!cancelled) setError((err as Error).message);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+
+    fetchData();
+    return () => { cancelled = true; };
+  }, [dateRange]);
+
+  return { ...data, isLoading, error };
+}
+
+function computeAttendanceOverTime(
+  events: Event[],
+  clockIns: ClockIn[],
+  memberCount: number
+): { label: string; rate: number }[] {
+  if (events.length === 0 || memberCount === 0) return [];
+
+  // Group by event (chronological), cap at last 8 events
+  const recent = events.slice(-8);
+  return recent.map((event) => {
+    const eventClockIns = clockIns.filter((c) => c.event_id === event.id);
+    const rate = Math.min(eventClockIns.length / memberCount, 1);
+    const d = new Date(event.starts_at);
+    const label = `${d.getMonth() + 1}/${d.getDate()}`;
+    return { label, rate };
+  });
+}

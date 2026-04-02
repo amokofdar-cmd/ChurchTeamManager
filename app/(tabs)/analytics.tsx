@@ -1,23 +1,87 @@
-import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import { useState } from 'react';
+import { View, Text, ScrollView, Pressable, Dimensions, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { LineChart, BarChart, ProgressChart } from 'react-native-chart-kit';
 import { MetricCard } from '../../src/components/MetricCard';
-import { useAuthStore } from '../../src/stores/authStore';
-import type { AttendanceStats, CapacityInsight, EquipmentStats } from '../../src/services/analytics';
+import { useAnalytics } from '../../src/hooks/useAnalytics';
 
 type DateRange = '7d' | '30d' | '90d';
 
-export default function AnalyticsScreen() {
-  const profile = useAuthStore((s) => s.profile);
-  const [dateRange, setDateRange] = useState<DateRange>('30d');
+const screenWidth = Dimensions.get('window').width - 32; // padding
 
-  // In production, these would be computed from real data
-  // For now, show the structure with placeholder data
-  const attendanceRate = 0.85;
-  const taskCompletionRate = 0.92;
-  const avgSetupTime = 45;
-  const spofCount = 2;
+export default function AnalyticsScreen() {
+  const [dateRange, setDateRange] = useState<DateRange>('30d');
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const {
+    attendanceStats,
+    taskStats,
+    equipmentStats,
+    capacityInsight,
+    attendanceOverTime,
+    isLoading,
+  } = useAnalytics(dateRange);
+
+  const overallAttendanceRate =
+    attendanceStats.length > 0
+      ? attendanceStats.reduce((sum, s) => sum + s.rate, 0) / attendanceStats.length
+      : 0;
+
+  const overallTaskRate =
+    taskStats.length > 0
+      ? taskStats.reduce((sum, s) => sum + s.completionRate, 0) / taskStats.length
+      : 0;
+
+  const chartConfig = {
+    backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
+    backgroundGradientFrom: isDark ? '#1F2937' : '#FFFFFF',
+    backgroundGradientTo: isDark ? '#1F2937' : '#FFFFFF',
+    decimalPlaces: 0,
+    color: (opacity = 1) => isDark ? `rgba(129, 140, 248, ${opacity})` : `rgba(79, 70, 229, ${opacity})`,
+    labelColor: (opacity = 1) => isDark ? `rgba(156, 163, 175, ${opacity})` : `rgba(107, 114, 128, ${opacity})`,
+    style: { borderRadius: 12 },
+    propsForDots: { r: '4', strokeWidth: '2', stroke: '#4F46E5' },
+  };
+
+  // Build line chart data from attendance over time
+  const lineChartData = {
+    labels: attendanceOverTime.length > 0
+      ? attendanceOverTime.map((d) => d.label)
+      : ['No data'],
+    datasets: [{
+      data: attendanceOverTime.length > 0
+        ? attendanceOverTime.map((d) => Math.round(d.rate * 100))
+        : [0],
+      strokeWidth: 2,
+    }],
+    legend: ['Attendance %'],
+  };
+
+  // Build bar chart data from task stats
+  const barChartData = {
+    labels: taskStats.length > 0
+      ? taskStats.slice(0, 6).map((s) => s.taskType.substring(0, 8))
+      : ['No data'],
+    datasets: [{
+      data: taskStats.length > 0
+        ? taskStats.slice(0, 6).map((s) => Math.round(s.completionRate * 100))
+        : [0],
+    }],
+    legend: ['Completion %'],
+  };
+
+  // Build progress chart data from equipment stats
+  const eqTotal = equipmentStats.totalItems || 1;
+  const progressData = {
+    labels: ['Available', 'In Use', 'Maint.'],
+    data: [
+      equipmentStats.available / eqTotal,
+      equipmentStats.inUse / eqTotal,
+      equipmentStats.maintenance / eqTotal,
+    ],
+    colors: ['#10B981', '#4F46E5', '#F59E0B'],
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900" edges={['top']}>
@@ -48,35 +112,141 @@ export default function AnalyticsScreen() {
         <View className="flex-row gap-3 mb-4">
           <MetricCard
             title="Attendance"
-            value={`${Math.round(attendanceRate * 100)}%`}
+            value={`${Math.round(overallAttendanceRate * 100)}%`}
             icon="people"
             color="#4F46E5"
-            trend="up"
+            trend={overallAttendanceRate > 0.7 ? 'up' : 'stable'}
           />
           <MetricCard
             title="Task Rate"
-            value={`${Math.round(taskCompletionRate * 100)}%`}
+            value={`${Math.round(overallTaskRate * 100)}%`}
             icon="checkmark-circle"
             color="#10B981"
-            trend="stable"
+            trend={overallTaskRate > 0.8 ? 'up' : 'stable'}
           />
         </View>
         <View className="flex-row gap-3 mb-6">
           <MetricCard
-            title="Setup Time"
-            value={`${avgSetupTime}m`}
-            subtitle="avg per event"
-            icon="time"
+            title="Equipment"
+            value={equipmentStats.totalItems.toString()}
+            subtitle={`${equipmentStats.available} available`}
+            icon="hardware-chip"
             color="#F59E0B"
-            trend="down"
           />
           <MetricCard
-            title="SPOFs"
-            value={spofCount.toString()}
-            subtitle="skills at risk"
-            icon="warning"
-            color={spofCount > 0 ? '#EF4444' : '#10B981'}
+            title="Capacity"
+            value={capacityInsight.needMorePeople ? 'Alert' : 'OK'}
+            subtitle={capacityInsight.setupTimeTrend}
+            icon={capacityInsight.needMorePeople ? 'warning' : 'checkmark-circle'}
+            color={capacityInsight.needMorePeople ? '#EF4444' : '#10B981'}
           />
+        </View>
+
+        {/* Attendance Over Time - Line Chart */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="trending-up" size={20} color="#4F46E5" />
+            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
+              Attendance Over Time
+            </Text>
+          </View>
+          {isLoading ? (
+            <Text className="text-gray-500 dark:text-gray-400">Loading chart data...</Text>
+          ) : attendanceOverTime.length > 0 ? (
+            <LineChart
+              data={lineChartData}
+              width={screenWidth - 32}
+              height={200}
+              chartConfig={chartConfig}
+              bezier
+              style={{ borderRadius: 12 }}
+              yAxisSuffix="%"
+            />
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Attendance data will populate as events are completed.
+            </Text>
+          )}
+        </View>
+
+        {/* Task Completion by Type - Bar Chart */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="bar-chart" size={20} color="#10B981" />
+            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
+              Task Completion by Type
+            </Text>
+          </View>
+          {isLoading ? (
+            <Text className="text-gray-500 dark:text-gray-400">Loading chart data...</Text>
+          ) : taskStats.length > 0 ? (
+            <BarChart
+              data={barChartData}
+              width={screenWidth - 32}
+              height={200}
+              chartConfig={{
+                ...chartConfig,
+                color: (opacity = 1) => isDark ? `rgba(52, 211, 153, ${opacity})` : `rgba(16, 185, 129, ${opacity})`,
+              }}
+              style={{ borderRadius: 12 }}
+              yAxisSuffix="%"
+              yAxisLabel=""
+            />
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Task data will populate as tasks are completed.
+            </Text>
+          )}
+        </View>
+
+        {/* Equipment Status - Progress Ring */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="hardware-chip" size={20} color="#F59E0B" />
+            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
+              Equipment Distribution
+            </Text>
+          </View>
+          {isLoading ? (
+            <Text className="text-gray-500 dark:text-gray-400">Loading chart data...</Text>
+          ) : equipmentStats.totalItems > 0 ? (
+            <View>
+              <ProgressChart
+                data={progressData}
+                width={screenWidth - 32}
+                height={200}
+                chartConfig={{
+                  ...chartConfig,
+                  color: (opacity = 1, index) => {
+                    const colors = ['rgba(16, 185, 129, ', 'rgba(79, 70, 229, ', 'rgba(245, 158, 11, '];
+                    return (colors[index ?? 0] ?? colors[0]) + `${opacity})`;
+                  },
+                }}
+                style={{ borderRadius: 12 }}
+                strokeWidth={12}
+                radius={28}
+                hideLegend={false}
+              />
+              <View className="flex-row justify-around mt-2">
+                <View className="items-center">
+                  <Text className="text-2xl font-bold text-green-600">{equipmentStats.available}</Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400">Available</Text>
+                </View>
+                <View className="items-center">
+                  <Text className="text-2xl font-bold text-indigo-600">{equipmentStats.inUse}</Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400">In Use</Text>
+                </View>
+                <View className="items-center">
+                  <Text className="text-2xl font-bold text-amber-500">{equipmentStats.maintenance}</Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400">Maintenance</Text>
+                </View>
+              </View>
+            </View>
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Equipment data will appear as inventory is tracked.
+            </Text>
+          )}
         </View>
 
         {/* Capacity Insight */}
@@ -88,8 +258,13 @@ export default function AnalyticsScreen() {
             </Text>
           </View>
           <Text className="text-base text-gray-600 dark:text-gray-400">
-            Team capacity appears adequate. Setup times are stable and task completion is high.
+            {capacityInsight.reason}
           </Text>
+          {capacityInsight.evidence ? (
+            <Text className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+              {capacityInsight.evidence}
+            </Text>
+          ) : null}
           <Text className="text-sm text-gray-400 dark:text-gray-500 mt-2">
             Based on last {dateRange === '7d' ? '7 days' : dateRange === '30d' ? '30 days' : '90 days'} of data
           </Text>
@@ -100,33 +275,33 @@ export default function AnalyticsScreen() {
           <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
             Attendance by Member
           </Text>
-          <Text className="text-gray-500 dark:text-gray-400">
-            Attendance data will populate as events are completed and members clock in.
-          </Text>
-        </View>
-
-        {/* Equipment Status */}
-        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
-          <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-            Equipment Status
-          </Text>
-          <Text className="text-gray-500 dark:text-gray-400">
-            Equipment utilization data will appear as inventory is tracked.
-          </Text>
-        </View>
-
-        {/* SPOF Alerts */}
-        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-8">
-          <View className="flex-row items-center mb-2">
-            <Ionicons name="alert-circle" size={20} color="#EF4444" />
-            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
-              Single Points of Failure
+          {attendanceStats.length > 0 ? (
+            attendanceStats.map((stat) => (
+              <View key={stat.memberId} className="flex-row items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                <View className="flex-1">
+                  <Text className="text-base text-gray-900 dark:text-white">{stat.memberName}</Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400">
+                    {stat.attended}/{stat.totalEvents} events{stat.lateCount > 0 ? ` (${stat.lateCount} late)` : ''}
+                  </Text>
+                </View>
+                <View className="items-end">
+                  <Text className={`text-lg font-bold ${stat.rate >= 0.8 ? 'text-green-600' : stat.rate >= 0.5 ? 'text-amber-500' : 'text-red-500'}`}>
+                    {Math.round(stat.rate * 100)}%
+                  </Text>
+                  <Text className="text-xs text-gray-400">
+                    {stat.trend === 'improving' ? 'Improving' : stat.trend === 'declining' ? 'Declining' : 'Stable'}
+                  </Text>
+                </View>
+              </View>
+            ))
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Attendance data will populate as events are completed and members clock in.
             </Text>
-          </View>
-          <Text className="text-gray-500 dark:text-gray-400">
-            Skills held by only one person will be flagged here with cross-training recommendations.
-          </Text>
+          )}
         </View>
+
+        <View className="h-8" />
       </ScrollView>
     </SafeAreaView>
   );

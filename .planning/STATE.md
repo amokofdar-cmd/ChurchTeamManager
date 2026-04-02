@@ -1,44 +1,45 @@
 # Project State — ChurchTeamManager
 
 ## Current Phase
-Phase 0 — Project Incubation (SEED)
+Phase 2 — Equipment Inventory
 
 ## Status
-SEED complete. Ready to begin Phase 1: Authentication + Team Management.
+Phase 1 complete. Starting Phase 2.
 
 ## Completed
-- [x] CLAUDE.md — Full project spec with architecture, schema, quality gates, tool chains
-- [x] PROJECT.md — Vision, problem statement, success metrics
+- [x] CLAUDE.md — Full project spec
+- [x] PROJECT.md — Vision, problem statement
 - [x] REQUIREMENTS.md — Testable requirements R1.1 through R7.6
-- [x] ROADMAP.md — 7-phase roadmap with success criteria
-- [x] STATE.md — This file
-- [x] config.json — GSD configuration
+- [x] ROADMAP.md — 7-phase roadmap
 - [x] Research — Context7 docs + competitor analysis
+- [x] Phase 1: Auth + Team Management (23 tests passing, TS clean)
 
-## Next Steps
-1. `/gsd:plan-phase` for Phase 1: Auth + Team Management
-2. Scaffold Expo project with Router v4, NativeWind v4, Supabase client
-3. Build auth screens and flows
-4. Build profile management
-5. Build team directory
+## Phase 1 Deliverables
+- Expo SDK 54 scaffold with Router v4, NativeWind v4
+- Supabase client with AsyncStorage persistence
+- Auth screens: login, register, forgot password
+- Auth store (Zustand): signUp/signIn/signOut/resetPassword
+- Team store: search, role management, deactivation
+- Profile screen with edit flow
+- Team directory with searchable FlatList
+- Tab navigation: Home, Events, Inventory, Team, Profile
+- Reusable components: Button, Input, RoleBadge, MemberCard, EmptyState
+- SQL migration with RLS for profiles
+- 23 tests: auth service (6), auth store (8), team store (6)
 
 ## Phase Progress
 
-| Phase | Status | Score |
-|-------|--------|-------|
-| 1. Auth + Team | Not Started | — |
-| 2. Equipment | Not Started | — |
-| 3. Events + Clock-In + Tasks | Not Started | — |
-| 4. Skills + Failover | Not Started | — |
-| 5. Analytics | Not Started | — |
-| 6. Polish + Notifications | Not Started | — |
-| 7. Audit + Retro | Not Started | — |
-
-## Blockers
-None.
+| Phase | Status | Tests | Score |
+|-------|--------|-------|-------|
+| 1. Auth + Team | Complete | 23 pass | — |
+| 2. Equipment | In Progress | — | — |
+| 3. Events + Clock-In + Tasks | Not Started | — | — |
+| 4. Skills + Failover | Not Started | — | — |
+| 5. Analytics | Not Started | — | — |
+| 6. Polish + Notifications | Not Started | — | — |
+| 7. Audit + Retro | Not Started | — | — |
 
 ## Decisions Log
-- 2026-04-01: Project incubated via SEED with Context7 research
-- 2026-04-01: Tech stack confirmed: Expo SDK 52+, Router v4, NativeWind v4, Supabase, Zustand
-- 2026-04-01: 7-phase roadmap established
-- 2026-04-01: Quality gates adopted from JobOS (86 sessions, 162 tool invocations)
+- 2026-04-01: Project incubated via SEED
+- 2026-04-01: Tech stack: Expo SDK 54, Router v4, NativeWind v4, Supabase, Zustand
+- 2026-04-02: Phase 1 complete — auth, profiles, team directory, 23 tests

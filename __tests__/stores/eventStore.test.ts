@@ -20,7 +20,13 @@ jest.mock('../../src/services/supabase', () => ({
   supabase: { removeChannel: jest.fn() },
 }));
 
+jest.mock('../../src/services/notifications', () => ({
+  scheduleEventReminder: jest.fn().mockResolvedValue('notif-1'),
+  notifyTaskAssignment: jest.fn().mockResolvedValue('notif-2'),
+}));
+
 const eventService = jest.requireMock('../../src/services/events');
+const notificationService = jest.requireMock('../../src/services/notifications');
 
 const mockEvents: Event[] = [
   {
@@ -159,5 +165,43 @@ describe('EventStore', () => {
 
     const task = useEventStore.getState().tasks.find((t) => t.id === 't2');
     expect(task?.status).toBe('in_progress');
+  });
+
+  it('createEvent auto-schedules reminder notifications', async () => {
+    const newEvent = { ...mockEvents[0], id: 'e3', title: 'Auto Notify Event' };
+    eventService.createEvent.mockResolvedValue(newEvent);
+
+    await useEventStore.getState().createEvent({
+      title: 'Auto Notify Event', event_type: 'service', starts_at: '2026-04-13T09:00:00Z', created_by: 'u1',
+    });
+
+    expect(notificationService.scheduleEventReminder).toHaveBeenCalledTimes(2);
+    expect(notificationService.scheduleEventReminder).toHaveBeenCalledWith(
+      'e3', 'Auto Notify Event', expect.any(Date), 60
+    );
+    expect(notificationService.scheduleEventReminder).toHaveBeenCalledWith(
+      'e3', 'Auto Notify Event', expect.any(Date), 15
+    );
+  });
+
+  it('createTask notifies assignee when task has assigned_to', async () => {
+    const assignedTask = { ...mockTasks[0], id: 't4', title: 'Notify Task', assigned_to: 'u2' };
+    eventService.createTask.mockResolvedValue(assignedTask);
+    useEventStore.setState({ selectedEvent: mockEvents[0] });
+
+    await useEventStore.getState().createTask({ event_id: 'e1', title: 'Notify Task', assigned_to: 'u2' });
+
+    expect(notificationService.notifyTaskAssignment).toHaveBeenCalledWith(
+      't4', 'Notify Task', 'Sunday Service'
+    );
+  });
+
+  it('createTask does NOT notify when task has no assignee', async () => {
+    const unassignedTask = { ...mockTasks[0], id: 't5', title: 'Unassigned', assigned_to: null };
+    eventService.createTask.mockResolvedValue(unassignedTask);
+
+    await useEventStore.getState().createTask({ event_id: 'e1', title: 'Unassigned' });
+
+    expect(notificationService.notifyTaskAssignment).not.toHaveBeenCalled();
   });
 });

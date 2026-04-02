@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Event, EventInsert, ClockIn, Task, TaskInsert, TaskUpdate } from '../types/database';
 import * as eventService from '../services/events';
 import { supabase } from '../services/supabase';
+import { scheduleEventReminder, notifyTaskAssignment } from '../services/notifications';
 
 interface EventState {
   events: Event[];
@@ -60,6 +61,12 @@ export const useEventStore = create<EventState>()((set, get) => ({
     try {
       const created = await eventService.createEvent(event);
       set((s) => ({ events: [created, ...s.events], isLoading: false }));
+
+      // Auto-schedule reminders (fire-and-forget, don't block on failure)
+      const startsAt = new Date(created.starts_at);
+      scheduleEventReminder(created.id, created.title, startsAt, 60).catch(() => {});
+      scheduleEventReminder(created.id, created.title, startsAt, 15).catch(() => {});
+
       return created;
     } catch (err) {
       set({ error: (err as Error).message, isLoading: false });
@@ -118,6 +125,12 @@ export const useEventStore = create<EventState>()((set, get) => ({
     try {
       const created = await eventService.createTask(task);
       set((s) => ({ tasks: [...s.tasks, created] }));
+
+      // Notify assignee (fire-and-forget)
+      if (created.assigned_to) {
+        const event = get().selectedEvent ?? get().events.find((e) => e.id === created.event_id);
+        notifyTaskAssignment(created.id, created.title, event?.title ?? 'Event').catch(() => {});
+      }
     } catch (err) {
       set({ error: (err as Error).message });
       throw err;

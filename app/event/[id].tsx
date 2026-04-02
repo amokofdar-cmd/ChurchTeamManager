@@ -29,7 +29,7 @@ export default function EventDetailScreen() {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [showCamera, setShowCamera] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const { photo, isCapturing, takeSelfie, clearPhoto } = usePhotoCapture();
+  const { photo, isCapturing, takeSelfie, pickFromGallery, clearPhoto } = usePhotoCapture();
 
   useEffect(() => {
     if (!id) return;
@@ -221,6 +221,7 @@ export default function EventDetailScreen() {
           photoUri={photo?.uri ?? null}
           isCapturing={isCapturing || isUploading}
           onCapture={takeSelfie}
+          onPickGallery={pickFromGallery}
           onRetake={clearPhoto}
           base64={photo?.base64 ?? null}
         />

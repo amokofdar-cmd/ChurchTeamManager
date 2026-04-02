@@ -13,6 +13,8 @@ interface SelfieCameraProps {
   isCapturing: boolean;
   /** Trigger the front camera */
   onCapture: () => void;
+  /** Trigger gallery picker */
+  onPickGallery?: () => void;
   /** Clear current photo for retake */
   onRetake: () => void;
   /** The base64 data (passed through for onAccept) */
@@ -29,6 +31,7 @@ export function SelfieCamera({
   photoUri,
   isCapturing,
   onCapture,
+  onPickGallery,
   onRetake,
   base64,
 }: SelfieCameraProps) {
@@ -110,6 +113,16 @@ export function SelfieCamera({
             <Ionicons name="camera" size={32} color="#FFFFFF" />
           </View>
         </Pressable>
+        {onPickGallery ? (
+          <Pressable
+            onPress={onPickGallery}
+            className="mt-4 flex-row items-center min-w-[44px] min-h-[44px] justify-center"
+            accessibilityLabel="Choose from gallery"
+          >
+            <Ionicons name="images-outline" size={20} color="#9CA3AF" />
+            <Text className="text-gray-400 text-base ml-2">Choose from Gallery</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={onCancel}
           className="mt-4 min-w-[44px] min-h-[44px] items-center justify-center"

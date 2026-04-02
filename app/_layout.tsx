@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { useAuthStore } from '../src/stores/authStore';
 import { useSettingsStore } from '../src/stores/settingsStore';
+import { useNotifications } from '../src/hooks/useNotifications';
 import { supabase } from '../src/services/supabase';
 import { View, ActivityIndicator } from 'react-native';
 
@@ -58,12 +59,19 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Registers for push notifications when authenticated */
+function NotificationInit() {
+  useNotifications();
+  return null;
+}
+
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
 
   return (
     <AuthGate>
       <ThemeSync />
+      <NotificationInit />
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="auth" />

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { compressImage } from '../utils/imageCompression';
 import type {
   Equipment,
   EquipmentInsert,
@@ -100,9 +101,10 @@ export async function getHandoffHistory(equipmentId: string): Promise<EquipmentH
   return (data ?? []) as EquipmentHandoff[];
 }
 
-export async function uploadEquipmentPhoto(equipmentId: string, base64: string): Promise<string> {
+export async function uploadEquipmentPhoto(equipmentId: string, uri: string): Promise<string> {
+  const compressed = await compressImage(uri);
   const fileName = `${equipmentId}/photo.jpg`;
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(compressed.base64), (c) => c.charCodeAt(0));
 
   const { error: uploadError } = await supabase.storage
     .from('equipment')

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { compressImage } from '../utils/imageCompression';
 import type { Profile, ProfileUpdate } from '../types/database';
 
 export async function getProfile(userId: string): Promise<Profile> {
@@ -64,9 +65,10 @@ export async function inviteMember(email: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function uploadAvatar(userId: string, base64: string): Promise<string> {
+export async function uploadAvatar(userId: string, uri: string): Promise<string> {
+  const compressed = await compressImage(uri);
   const fileName = `${userId}/avatar.jpg`;
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(compressed.base64), (c) => c.charCodeAt(0));
 
   const { error: uploadError } = await supabase.storage
     .from('avatars')

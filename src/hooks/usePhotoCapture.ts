@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useCameraPermissions } from 'expo-camera';
+import { compressImage } from '../utils/imageCompression';
 
 export interface PhotoResult {
   uri: string;
@@ -66,9 +67,11 @@ export function usePhotoCapture(): UsePhotoCaptureReturn {
         return null;
       }
 
+      // Compress before returning
+      const compressed = await compressImage(asset.uri);
       const photoResult: PhotoResult = {
-        uri: asset.uri,
-        base64: asset.base64,
+        uri: compressed.uri,
+        base64: compressed.base64,
       };
       setPhoto(photoResult);
       return photoResult;
@@ -109,9 +112,11 @@ export function usePhotoCapture(): UsePhotoCaptureReturn {
         return null;
       }
 
+      // Compress before returning
+      const compressed = await compressImage(asset.uri);
       const photoResult: PhotoResult = {
-        uri: asset.uri,
-        base64: asset.base64,
+        uri: compressed.uri,
+        base64: compressed.base64,
       };
       setPhoto(photoResult);
       return photoResult;

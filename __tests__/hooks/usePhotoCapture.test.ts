@@ -19,6 +19,13 @@ jest.mock('expo-camera', () => ({
   useCameraPermissions: () => [{ granted: true }, mockRequestPermission],
 }));
 
+// Mock image compression — pass through uri, return same base64
+jest.mock('../../src/utils/imageCompression', () => ({
+  compressImage: jest.fn((uri: string) =>
+    Promise.resolve({ uri, base64: 'compressed_' + uri.split('//')[1] })
+  ),
+}));
+
 // Mock Alert
 jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
 
@@ -48,8 +55,8 @@ describe('usePhotoCapture', () => {
       photoResult = await result.current.takeSelfie();
     });
 
-    expect(photoResult).toEqual({ uri: 'file://selfie.jpg', base64: 'abc123' });
-    expect(result.current.photo).toEqual({ uri: 'file://selfie.jpg', base64: 'abc123' });
+    expect(photoResult).toEqual({ uri: 'file://selfie.jpg', base64: 'compressed_selfie.jpg' });
+    expect(result.current.photo).toEqual({ uri: 'file://selfie.jpg', base64: 'compressed_selfie.jpg' });
   });
 
   it('takeSelfie returns null when user cancels', async () => {
@@ -80,7 +87,7 @@ describe('usePhotoCapture', () => {
       photoResult = await result.current.pickFromGallery();
     });
 
-    expect(photoResult).toEqual({ uri: 'file://gallery.jpg', base64: 'gallery123' });
+    expect(photoResult).toEqual({ uri: 'file://gallery.jpg', base64: 'compressed_gallery.jpg' });
   });
 
   it('pickFromGallery returns null when permission denied', async () => {

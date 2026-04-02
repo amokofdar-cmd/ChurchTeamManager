@@ -182,3 +182,42 @@ export interface TaskUpdate {
   completed_at?: string | null;
   actual_minutes?: number | null;
 }
+
+// Skills
+export type Proficiency = 'beginner' | 'intermediate' | 'expert';
+export type SkillCategory = 'Audio' | 'Visual' | 'Lighting' | 'Music' | 'Setup' | 'Technical';
+
+export interface Skill {
+  id: string;
+  user_id: string;
+  skill_name: string;
+  proficiency: Proficiency;
+  verified_by: string | null;
+  verified_at: string | null;
+  created_at: string;
+  user?: Profile;
+}
+
+export interface SkillCatalogItem {
+  id: string;
+  name: string;
+  category: SkillCategory;
+  description: string | null;
+  created_at: string;
+}
+
+export interface FailoverSuggestion {
+  task: Task;
+  missingUser: Profile;
+  candidates: Array<{
+    profile: Profile;
+    skill: Skill;
+  }>;
+}
+
+export interface SinglePointOfFailure {
+  skillName: string;
+  category: SkillCategory;
+  soleHolder: Profile;
+  relatedSkillHolders: Profile[];
+}

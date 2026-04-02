@@ -1,0 +1,163 @@
+import { useEventStore } from '../../src/stores/eventStore';
+import type { Event, ClockIn, Task } from '../../src/types/database';
+
+jest.mock('../../src/services/events', () => ({
+  getEvents: jest.fn(),
+  getEventById: jest.fn(),
+  createEvent: jest.fn(),
+  updateEventStatus: jest.fn(),
+  getClockIns: jest.fn(),
+  clockIn: jest.fn(),
+  getTasksForEvent: jest.fn(),
+  createTask: jest.fn(),
+  updateTask: jest.fn(),
+  completeTask: jest.fn(),
+  subscribeToClockIns: jest.fn(),
+  subscribeToTasks: jest.fn(),
+}));
+
+jest.mock('../../src/services/supabase', () => ({
+  supabase: { removeChannel: jest.fn() },
+}));
+
+const eventService = jest.requireMock('../../src/services/events');
+
+const mockEvents: Event[] = [
+  {
+    id: 'e1', title: 'Sunday Service', description: null, event_type: 'service',
+    template_id: null, starts_at: '2026-04-06T09:00:00Z', ends_at: null,
+    status: 'upcoming', created_by: 'u1', created_at: '', updated_at: '',
+  },
+  {
+    id: 'e2', title: 'Wednesday Meeting', description: null, event_type: 'meeting',
+    template_id: null, starts_at: '2026-04-09T19:00:00Z', ends_at: null,
+    status: 'active', created_by: 'u1', created_at: '', updated_at: '',
+  },
+];
+
+const mockTasks: Task[] = [
+  {
+    id: 't1', event_id: 'e1', title: 'Set up projector', description: null,
+    assigned_to: 'u2', completed_by: null, completed_on_behalf: false,
+    status: 'pending', proof_photo_url: null, depends_on: [],
+    sort_order: 0, required_skill: null, estimated_minutes: 15,
+    actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+  },
+  {
+    id: 't2', event_id: 'e1', title: 'Sound check', description: null,
+    assigned_to: 'u3', completed_by: null, completed_on_behalf: false,
+    status: 'pending', proof_photo_url: null, depends_on: ['t1'],
+    sort_order: 1, required_skill: 'sound', estimated_minutes: 10,
+    actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+  },
+];
+
+describe('EventStore', () => {
+  beforeEach(() => {
+    useEventStore.setState({
+      events: [], selectedEvent: null, clockIns: [], tasks: [],
+      isLoading: false, error: null,
+    });
+    jest.clearAllMocks();
+  });
+
+  it('fetchEvents loads events', async () => {
+    eventService.getEvents.mockResolvedValue(mockEvents);
+    await useEventStore.getState().fetchEvents();
+    expect(useEventStore.getState().events).toHaveLength(2);
+  });
+
+  it('createEvent adds to state and returns event', async () => {
+    const newEvent = { ...mockEvents[0], id: 'e3', title: 'New Event' };
+    eventService.createEvent.mockResolvedValue(newEvent);
+
+    const result = await useEventStore.getState().createEvent({
+      title: 'New Event', event_type: 'service', starts_at: '2026-04-13T09:00:00Z', created_by: 'u1',
+    });
+
+    expect(result.id).toBe('e3');
+    expect(useEventStore.getState().events).toHaveLength(1);
+  });
+
+  it('updateEventStatus updates event in state', async () => {
+    useEventStore.setState({ events: mockEvents });
+    eventService.updateEventStatus.mockResolvedValue(undefined);
+
+    await useEventStore.getState().updateEventStatus('e1', 'active');
+
+    const event = useEventStore.getState().events.find((e) => e.id === 'e1');
+    expect(event?.status).toBe('active');
+  });
+
+  it('fetchClockIns loads clock-ins', async () => {
+    const mockClockIns: ClockIn[] = [
+      { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', clocked_in_at: '' },
+    ];
+    eventService.getClockIns.mockResolvedValue(mockClockIns);
+
+    await useEventStore.getState().fetchClockIns('e1');
+    expect(useEventStore.getState().clockIns).toHaveLength(1);
+  });
+
+  it('clockIn adds new clock-in to state', async () => {
+    const newClockIn: ClockIn = { id: 'c2', event_id: 'e1', user_id: 'u2', selfie_url: 'url2', clocked_in_at: '' };
+    eventService.clockIn.mockResolvedValue(newClockIn);
+
+    await useEventStore.getState().clockIn('e1', 'u2', 'url2');
+    expect(useEventStore.getState().clockIns).toHaveLength(1);
+  });
+
+  it('addRealtimeClockIn avoids duplicates', () => {
+    const clockIn: ClockIn = { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', clocked_in_at: '' };
+    useEventStore.setState({ clockIns: [clockIn] });
+
+    useEventStore.getState().addRealtimeClockIn(clockIn);
+    expect(useEventStore.getState().clockIns).toHaveLength(1);
+  });
+
+  it('fetchTasks loads tasks', async () => {
+    eventService.getTasksForEvent.mockResolvedValue(mockTasks);
+    await useEventStore.getState().fetchTasks('e1');
+    expect(useEventStore.getState().tasks).toHaveLength(2);
+  });
+
+  it('createTask adds task to state', async () => {
+    const newTask = { ...mockTasks[0], id: 't3', title: 'New Task' };
+    eventService.createTask.mockResolvedValue(newTask);
+
+    await useEventStore.getState().createTask({ event_id: 'e1', title: 'New Task' });
+    expect(useEventStore.getState().tasks).toHaveLength(1);
+  });
+
+  it('completeTask updates task status', async () => {
+    useEventStore.setState({ tasks: mockTasks });
+    const completedTask = { ...mockTasks[0], status: 'completed' as const, completed_by: 'u1', completed_on_behalf: false };
+    eventService.completeTask.mockResolvedValue(completedTask);
+
+    await useEventStore.getState().completeTask('t1', 'u1', false);
+
+    const task = useEventStore.getState().tasks.find((t) => t.id === 't1');
+    expect(task?.status).toBe('completed');
+  });
+
+  it('completeTask on behalf sets completed_on_behalf', async () => {
+    useEventStore.setState({ tasks: mockTasks });
+    const completedTask = { ...mockTasks[0], status: 'completed' as const, completed_by: 'admin1', completed_on_behalf: true };
+    eventService.completeTask.mockResolvedValue(completedTask);
+
+    await useEventStore.getState().completeTask('t1', 'admin1', true);
+
+    const task = useEventStore.getState().tasks.find((t) => t.id === 't1');
+    expect(task?.completed_on_behalf).toBe(true);
+  });
+
+  it('updateRealtimeTask updates task in state', () => {
+    useEventStore.setState({ tasks: mockTasks });
+    const updatedTask = { ...mockTasks[1], status: 'in_progress' as const };
+
+    useEventStore.getState().updateRealtimeTask(updatedTask);
+
+    const task = useEventStore.getState().tasks.find((t) => t.id === 't2');
+    expect(task?.status).toBe('in_progress');
+  });
+});

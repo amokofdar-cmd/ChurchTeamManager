@@ -81,3 +81,104 @@ export interface HandoffInsert {
   notes?: string | null;
   photo_url?: string | null;
 }
+
+// Events
+export type EventType = 'service' | 'rehearsal' | 'special' | 'meeting';
+export type EventStatus = 'upcoming' | 'active' | 'completed' | 'cancelled';
+
+export interface Event {
+  id: string;
+  title: string;
+  description: string | null;
+  event_type: EventType;
+  template_id: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  status: EventStatus;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventInsert {
+  title: string;
+  description?: string | null;
+  event_type: EventType;
+  template_id?: string | null;
+  starts_at: string;
+  ends_at?: string | null;
+  created_by: string;
+}
+
+export interface EventTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  default_tasks: TaskTemplateItem[];
+  created_by: string;
+  created_at: string;
+}
+
+export interface TaskTemplateItem {
+  title: string;
+  description?: string;
+  required_skill?: string;
+  estimated_minutes?: number;
+  sort_order: number;
+}
+
+// Clock-In
+export interface ClockIn {
+  id: string;
+  event_id: string;
+  user_id: string;
+  selfie_url: string;
+  clocked_in_at: string;
+  user?: Profile;
+}
+
+// Tasks
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'skipped';
+
+export interface Task {
+  id: string;
+  event_id: string;
+  title: string;
+  description: string | null;
+  assigned_to: string | null;
+  assigned_user?: Profile;
+  completed_by: string | null;
+  completed_on_behalf: boolean;
+  status: TaskStatus;
+  proof_photo_url: string | null;
+  depends_on: string[];
+  sort_order: number;
+  required_skill: string | null;
+  estimated_minutes: number | null;
+  actual_minutes: number | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface TaskInsert {
+  event_id: string;
+  title: string;
+  description?: string | null;
+  assigned_to?: string | null;
+  required_skill?: string | null;
+  estimated_minutes?: number | null;
+  sort_order?: number;
+  depends_on?: string[];
+}
+
+export interface TaskUpdate {
+  status?: TaskStatus;
+  assigned_to?: string | null;
+  completed_by?: string | null;
+  completed_on_behalf?: boolean;
+  proof_photo_url?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  actual_minutes?: number | null;
+}

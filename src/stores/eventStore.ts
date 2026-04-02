@@ -1,0 +1,156 @@
+import { create } from 'zustand';
+import type { Event, EventInsert, ClockIn, Task, TaskInsert, TaskUpdate } from '../types/database';
+import * as eventService from '../services/events';
+import { supabase } from '../services/supabase';
+
+interface EventState {
+  events: Event[];
+  selectedEvent: Event | null;
+  clockIns: ClockIn[];
+  tasks: Task[];
+  isLoading: boolean;
+  error: string | null;
+
+  fetchEvents: () => Promise<void>;
+  fetchEventById: (id: string) => Promise<void>;
+  createEvent: (event: EventInsert) => Promise<Event>;
+  updateEventStatus: (id: string, status: Event['status']) => Promise<void>;
+
+  fetchClockIns: (eventId: string) => Promise<void>;
+  clockIn: (eventId: string, userId: string, selfieUrl: string) => Promise<void>;
+  addRealtimeClockIn: (clockIn: ClockIn) => void;
+
+  fetchTasks: (eventId: string) => Promise<void>;
+  createTask: (task: TaskInsert) => Promise<void>;
+  updateTask: (id: string, updates: TaskUpdate) => Promise<void>;
+  completeTask: (taskId: string, completedBy: string, onBehalf: boolean, proofPhotoUrl?: string) => Promise<void>;
+  updateRealtimeTask: (task: Task) => void;
+}
+
+export const useEventStore = create<EventState>()((set, get) => ({
+  events: [],
+  selectedEvent: null,
+  clockIns: [],
+  tasks: [],
+  isLoading: false,
+  error: null,
+
+  fetchEvents: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const events = await eventService.getEvents();
+      set({ events, isLoading: false });
+    } catch (err) {
+      set({ error: (err as Error).message, isLoading: false });
+    }
+  },
+
+  fetchEventById: async (id) => {
+    set({ isLoading: true, error: null });
+    try {
+      const event = await eventService.getEventById(id);
+      set({ selectedEvent: event, isLoading: false });
+    } catch (err) {
+      set({ error: (err as Error).message, isLoading: false });
+    }
+  },
+
+  createEvent: async (event) => {
+    set({ isLoading: true, error: null });
+    try {
+      const created = await eventService.createEvent(event);
+      set((s) => ({ events: [created, ...s.events], isLoading: false }));
+      return created;
+    } catch (err) {
+      set({ error: (err as Error).message, isLoading: false });
+      throw err;
+    }
+  },
+
+  updateEventStatus: async (id, status) => {
+    try {
+      await eventService.updateEventStatus(id, status);
+      set((s) => ({
+        events: s.events.map((e) => (e.id === id ? { ...e, status } : e)),
+        selectedEvent: s.selectedEvent?.id === id ? { ...s.selectedEvent, status } : s.selectedEvent,
+      }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+    }
+  },
+
+  fetchClockIns: async (eventId) => {
+    try {
+      const clockIns = await eventService.getClockIns(eventId);
+      set({ clockIns });
+    } catch (err) {
+      set({ error: (err as Error).message });
+    }
+  },
+
+  clockIn: async (eventId, userId, selfieUrl) => {
+    try {
+      const record = await eventService.clockIn(eventId, userId, selfieUrl);
+      set((s) => ({ clockIns: [...s.clockIns, record] }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  addRealtimeClockIn: (clockIn) => {
+    set((s) => {
+      if (s.clockIns.some((c) => c.id === clockIn.id)) return s;
+      return { clockIns: [...s.clockIns, clockIn] };
+    });
+  },
+
+  fetchTasks: async (eventId) => {
+    try {
+      const tasks = await eventService.getTasksForEvent(eventId);
+      set({ tasks });
+    } catch (err) {
+      set({ error: (err as Error).message });
+    }
+  },
+
+  createTask: async (task) => {
+    try {
+      const created = await eventService.createTask(task);
+      set((s) => ({ tasks: [...s.tasks, created] }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  updateTask: async (id, updates) => {
+    try {
+      const updated = await eventService.updateTask(id, updates);
+      set((s) => ({
+        tasks: s.tasks.map((t) => (t.id === id ? updated : t)),
+      }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  completeTask: async (taskId, completedBy, onBehalf, proofPhotoUrl) => {
+    try {
+      const updated = await eventService.completeTask(taskId, completedBy, onBehalf, proofPhotoUrl);
+      set((s) => ({
+        tasks: s.tasks.map((t) => (t.id === taskId ? updated : t)),
+      }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  updateRealtimeTask: (task) => {
+    set((s) => ({
+      tasks: s.tasks.map((t) => (t.id === task.id ? { ...t, ...task } : t)),
+    }));
+  },
+}));

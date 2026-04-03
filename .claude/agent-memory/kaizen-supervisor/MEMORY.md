@@ -116,15 +116,72 @@
 ### Tests added: 10 new (94 total)
 - `__tests__/services/notifications.test.ts` — registration (granted/request/denied), scheduling (future/past), task assignment, clock-in reminder, cancel, handler config
 
-## Current State Summary
-- **94 tests passing** across 13 test suites
-- **TypeScript strict clean** — zero errors
-- **Packages installed**: expo-camera, expo-image-picker, expo-image-manipulator, expo-notifications, expo-device, react-native-chart-kit, react-native-svg
-- All 4 priority items from user directive: COMPLETE
+## Cycle 6 (2026-04-02) — Auto-Schedule Notifications
+### Commits
+- `91ef317` feat: auto-schedule notifications, gallery clock-in, offline notification queue
 
-### Remaining gaps (for next cycle)
+### What was built
+- **eventStore.createEvent**: auto-schedules 60min + 15min reminders via scheduleEventReminder
+- **eventStore.createTask**: auto-notifies assignee via notifyTaskAssignment when assigned_to is set
+- Fire-and-forget pattern (`.catch(() => {})`) so notification failures don't block the main flow
+
+### Tests added: 3 new (part of 103 total)
+- `createEvent auto-schedules reminder notifications` — verifies 2 calls (60m + 15m)
+- `createTask notifies assignee when task has assigned_to`
+- `createTask does NOT notify when task has no assignee`
+
+## Cycle 7 (2026-04-02) — Gallery Photo Option
+### What was built
+- **SelfieCamera** component: added optional `onPickGallery` prop with "Choose from Gallery" button
+- **Event detail screen**: wired `pickFromGallery` from `usePhotoCapture` hook into SelfieCamera
+
+## Cycle 8 (2026-04-02) — Offline Notification Queue
+### What was built
+- **notificationQueue service** (`src/services/notificationQueue.ts`):
+  - `scheduleOrQueue()` — dispatches immediately when online, queues to AsyncStorage when offline
+  - `processNotificationQueue()` — processes all queued items, retains failures for retry
+  - Supports event_reminder, task_assignment, and clock_in_reminder types
+
+### Tests added: 6 new (103 total)
+- `__tests__/services/notificationQueue.test.ts` — online dispatch, offline queueing, batch processing, failure retention, empty queue, clock_in type
+
+## Cycle 9 (2026-04-02) — CSO Security Audit
+### Commits
+- `3b1a4b3` fix: restrict storage upload policies to prevent cross-user overwrites
+
+### Findings and fixes
+- **MEDIUM (8/10)**: Clock-in storage bucket allowed cross-user upload overwrite → Added path restriction `(storage.foldername(name))[2] = auth.uid()::text`
+- **MEDIUM (8/10)**: Equipment storage bucket had no role restriction → Restricted to admin/lead
+- Migration 005: `005_storage_path_restrictions.sql`
+- **CSO Score: 9/10** — no CRITICAL or HIGH findings
+
+## Cycle 10 (2026-04-02) — Code Review Fixes
+### Commits
+- `a348910` fix: resolve 3 CRITICAL and 4 HIGH issues from code review
+
+### CRITICAL fixes
+1. **Auth race condition**: Collapsed dual init (initialize + onAuthStateChange) into single onAuthStateChange path. setSession now sets isInitialized.
+2. **Supabase misconfiguration**: Added fail-fast console.error in __DEV__ when env vars missing
+3. **Non-atomic handoff**: Created `handoff_equipment` RPC function wrapping insert+update in DB transaction (migration 006)
+
+### HIGH fixes
+4. **Analytics trend inversion**: Swapped firstHalf/secondHalf so trend direction matches reality
+5. **Missing push_token type**: Added push_token to Profile/ProfileUpdate + migration 007
+6. **Hardcoded attendance divisor**: computeDashboardSummary now accepts teamSize parameter
+7. **Double JPEG compression**: Set camera picker quality to 1, let compressImage be sole compression step
+
+## v1.0 Release Summary
+- **103 tests passing** across 14 test suites
+- **TypeScript strict clean** — zero errors
+- **CSO Score: 9/10**
+- **7 SQL migrations** with full RLS + atomic RPC + push_token
+- All user-requested items complete: auto-notifications, gallery clock-in, offline notification queue, security audit, code review
+- **v1.0 tagged**
+
+### Known gaps (post v1.0)
 1. E2E tests — only unit/integration, no Detox/Maestro
 2. Real Supabase testing — all tests mock Supabase
-3. Notification scheduling from event creation — currently service functions exist but not auto-triggered on event create
-4. Gallery photo option in clock-in flow — usePhotoCapture supports it but UI only shows camera
-5. Offline notification queueing — notifications require network
+3. Push to assignee's device — needs Expo Push API via Edge Function (currently local notifications only)
+4. Date picker for event creation (currently raw text input)
+5. Equipment handoff picker capped at 5 members
+6. Quick action cards on home screen have no onPress handler

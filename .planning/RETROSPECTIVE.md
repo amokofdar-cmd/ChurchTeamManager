@@ -1,14 +1,14 @@
 # Retrospective — ChurchTeamManager v1.0
 
 ## Summary
-Built a complete church team coordination app in a continuous 7-phase build session. The app replaces WhatsApp group coordination with structured event management, equipment tracking, attendance verification, skill-based failover, and data-driven analytics.
+Built a complete church team coordination app across 7 build phases + 10 Kaizen improvement cycles. The app replaces WhatsApp group coordination with structured event management, equipment tracking, selfie attendance verification, skill-based failover, push notifications, and data-driven analytics with real charts.
 
 ## What Was Built
 
 ### Phase 1: Auth + Team Management
 - Expo SDK 54 scaffold with Router v4, NativeWind v4, TypeScript strict
 - Supabase client with AsyncStorage session persistence
-- Auth flows: login, register, forgot password
+- Auth flows: login, register, forgot password with email validation
 - Team directory with search, role management (admin/lead/member)
 - Profile editing with avatar support
 - 23 tests
@@ -16,13 +16,13 @@ Built a complete church team coordination app in a continuous 7-phase build sess
 ### Phase 2: Equipment Inventory
 - Equipment CRUD with photo support
 - Category filter chips and search
-- Handoff flow with full history timeline
+- Handoff flow with full history timeline (now atomic via DB transaction)
 - Status tracking (available/in_use/maintenance/retired)
 - 17 tests
 
 ### Phase 3: Events + Clock-In + Tasks
-- Event creation with type selector
-- Selfie clock-in (camera integration placeholder)
+- Event creation with type selector and auto-notification scheduling
+- Selfie clock-in with real camera + gallery option
 - Realtime attendance via Supabase subscriptions
 - Task checklists with on-behalf completion audit trail
 - 11 tests
@@ -35,56 +35,74 @@ Built a complete church team coordination app in a continuous 7-phase build sess
 - 7 tests
 
 ### Phase 5: Analytics Dashboard
-- Attendance analytics (rates, punctuality, trends)
-- Task performance (avg time, estimate accuracy)
-- Team capacity analysis ("do we need more people?")
-- Equipment utilization stats
-- MetricCard components with trend indicators
+- Line chart: attendance rate trends over last 8 events
+- Bar chart: task completion rate by skill type
+- Progress rings: equipment status distribution
+- Team capacity analysis with correct trend detection
 - 8 tests
 
 ### Phase 6: Polish + Process + Notifications
+- Push notification system (registration, event reminders, task assignments)
 - Settings store with theme and notification preferences
 - Offline action queue with network detection
+- Offline notification queueing
 - Task dependency graph engine (blocked/parallel/topological sort)
-- OfflineBanner component
 - 7 tests
 
 ### Phase 7: Full Audit + Retrospective
-- Documentation
-- State update
-- Retrospective
+- Documentation, state tracking, retrospective
 
-## Metrics
+### Kaizen Cycles 1-10
+
+| Cycle | Focus | Key Deliverable |
+|-------|-------|-----------------|
+| 1 | Code Review Fixes | 7 issues resolved, dark mode wired end-to-end |
+| 2 | Camera Integration | SelfieCamera component, usePhotoCapture hook, Supabase upload |
+| 3 | Photo Compression | compressImage utility, wired into all 3 upload paths |
+| 4 | Analytics Charts | react-native-chart-kit line/bar/progress charts |
+| 5 | Push Notifications | Notification service, useNotifications hook, root layout wiring |
+| 6 | Auto-Scheduling | Notifications auto-fire on event creation (60m + 15m) and task assignment |
+| 7 | Gallery Clock-In | "Choose from Gallery" option in selfie camera UI |
+| 8 | Offline Notifications | Queue notification scheduling when offline, process on reconnect |
+| 9 | Security Audit (CSO) | 2 MEDIUM storage policy gaps found and fixed (9/10 score) |
+| 10 | Code Review | 3 CRITICAL + 4 HIGH issues fixed (auth race, atomic handoff, analytics trend) |
+
+## Final Metrics
 
 | Metric | Value |
 |--------|-------|
-| Total tests | 73 |
-| Test suites | 9 |
+| Total tests | 103 |
+| Test suites | 14 |
 | TypeScript errors | 0 |
-| Files created | ~60 |
-| SQL migrations | 4 |
+| Files created | ~70 |
+| SQL migrations | 7 |
 | Zustand stores | 6 |
-| Service modules | 6 |
-| Reusable components | 8 |
+| Service modules | 9 (auth, profiles, equipment, events, skills, analytics, notifications, storage, notificationQueue) |
+| Reusable components | 11 (Button, Input, RoleBadge, MemberCard, EmptyState, MetricCard, EquipmentCard, OfflineBanner, SkeletonCard, SelfieCamera) |
+| Custom hooks | 4 (useOnlineStatus, usePhotoCapture, useAnalytics, useNotifications) |
 | Screen routes | 12 |
+| CSO score | 9/10 |
 
 ## What Went Well
 1. **Continuous build** — All 7 phases completed without stopping
-2. **TDD discipline** — Tests written alongside features, never broken
-3. **TypeScript strict** — Zero any types, clean compilation throughout
-4. **Architecture consistency** — Clean separation: types → services → stores → screens
-5. **Database design** — RLS on every table from the start
-6. **Failover engine** — Client-side computation with clear ranking logic
-7. **Task dependencies** — Topological sort with cycle detection
+2. **Kaizen discipline** — 10 improvement cycles systematically closed every gap
+3. **TDD discipline** — Tests written alongside features, 103 passing at completion
+4. **TypeScript strict** — Zero any types, clean compilation throughout
+5. **Architecture consistency** — Clean separation: types -> services -> stores -> screens
+6. **Database design** — RLS on every table, atomic transactions for critical operations
+7. **Security audit** — CSO found and fixed real storage policy gaps
+8. **Code review** — Found 3 CRITICAL bugs (auth race, non-atomic handoff, analytics trend inversion) before they hit production
+9. **Photo pipeline** — Single compression step, proper camera permissions, gallery fallback
+10. **Offline support** — Action queue + notification queue for network resilience
 
 ## What Could Improve
-1. **Camera integration** — Clock-in uses placeholder URL; needs Expo Camera integration
-2. **Photo compression** — Planned but not yet implemented (expo-image-manipulator)
-3. **Push notifications** — Settings store ready but Expo Notifications not wired
-4. **Dark mode** — NativeWind classes present but no theme toggle wired in settings
-5. **Charts** — Analytics has structure but no actual chart library (Victory Native or similar)
-6. **E2E tests** — Unit/integration tests only; no Detox or Maestro E2E tests
-7. **Real Supabase testing** — All tests mock Supabase; need integration tests with local instance
+1. **E2E tests** — Unit/integration tests only; no Detox or Maestro E2E tests
+2. **Real Supabase testing** — All tests mock Supabase; need integration tests with local instance
+3. **Push to assignee's device** — Currently uses local notifications; needs Expo Push API via Edge Function
+4. **Date picker** — Event creation uses raw text input instead of a proper date picker component
+5. **Equipment handoff picker** — Capped at 5 members with no "show more" affordance
+6. **Quick actions** — Home screen quick action cards have no onPress handler wired
+7. **Image compression** — compressImage always resizes by width, not longest edge
 
 ## Architecture Decisions
 - **Zustand over Context** — Simpler API, better TypeScript inference, persistence middleware
@@ -92,13 +110,16 @@ Built a complete church team coordination app in a continuous 7-phase build sess
 - **Client-side analytics** — Pure functions operating on pre-fetched data, not SQL aggregations
 - **Task dependencies** — Graph-based with topological sort, supports complex workflows
 - **Offline queue** — AsyncStorage-based queue with action replay on reconnect
+- **Atomic handoff** — Database RPC function wraps insert+update in a single transaction
+- **Single auth path** — onAuthStateChange as sole source of truth (removed dual init race)
+- **Single compression step** — Camera captures at quality:1, compressImage handles all JPEG compression
 
-## Next Steps
-1. Wire Expo Camera for selfie clock-in
-2. Add expo-image-manipulator for photo compression
-3. Wire expo-notifications for push alerts
-4. Add chart library for analytics visualization
-5. Settings screen with theme toggle
-6. Integration tests with local Supabase
-7. E2E test suite
-8. App icon and splash screen design
+## Security Posture
+- RLS enabled on all 8 tables with role-based policies
+- Storage bucket policies restrict uploads by path (user ID) and role
+- .env gitignored, no secrets in git history
+- npm audit: 5 low-severity dev-dep vulnerabilities only
+- Fail-fast error in dev when Supabase env vars missing
+
+## v1.0 Release Notes
+This tag represents the complete v1.0 milestone with all 7 build phases and 10 Kaizen improvement cycles. The app is feature-complete for its core use case: church setup and media team coordination with selfie attendance, equipment tracking, skill-based failover, push notifications, and analytics.

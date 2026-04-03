@@ -1,10 +1,10 @@
 # Project State — ChurchTeamManager
 
 ## Current Phase
-Post-Kaizen Cycle 5 — All priority features shipped
+v1.0 Release — All phases and Kaizen cycles complete
 
 ## Status
-All 7 build phases + 5 Kaizen cycles complete.
+All 7 build phases + 10 Kaizen cycles complete. Tagged v1.0.
 
 ## Phase Progress
 
@@ -27,18 +27,26 @@ All 7 build phases + 5 Kaizen cycles complete.
 | 3. Photo Compression | Complete | +3 (84) | compressImage, wired into all 3 upload paths |
 | 4. Charts | Complete | +0 (84) | Line/bar/progress charts, useAnalytics hook |
 | 5. Push Notifications | Complete | +10 (94) | Notification service, useNotifications, root layout |
+| 6. Auto-Notifications | Complete | +3 (97→103*) | Auto-schedule on event create, notify on task assign |
+| 7. Gallery Clock-In | Complete | +0 (103) | Gallery photo option in SelfieCamera UI |
+| 8. Offline Notifications | Complete | +6 (103) | notificationQueue service with offline queue/process |
+| 9. CSO Security Audit | Complete | +0 (103) | 2 MEDIUM storage policy fixes, migration 005 |
+| 10. Code Review Fixes | Complete | +0 (103) | 3 CRITICAL + 4 HIGH fixes, migrations 006-007 |
 
-**Total Tests: 94 passing across 13 suites**
+*Tests jumped from 94 to 103 across cycles 6-8 (9 new tests total)
+
+**Total Tests: 103 passing across 14 suites**
 **TypeScript: Zero errors (strict mode)**
+**CSO Score: 9/10**
 
 ## Architecture Summary
 - 6 Zustand stores: auth, team, equipment, event, skill, settings
-- 7 service modules: auth, profiles, equipment, events, skills, analytics, notifications, storage
-- 4 SQL migrations with full RLS
-- 8 tab/screen routes with file-based routing
-- 10 reusable components: Button, Input, RoleBadge, MemberCard, EmptyState, MetricCard, EquipmentCard, OfflineBanner, SkeletonCard, SelfieCamera
+- 9 service modules: auth, profiles, equipment, events, skills, analytics, notifications, storage, notificationQueue
+- 7 SQL migrations with full RLS + atomic handoff RPC + push_token column
+- 12 tab/screen routes with file-based routing
+- 11 reusable components
 - 4 hooks: useOnlineStatus, usePhotoCapture, useAnalytics, useNotifications
-- Utilities: offline queue, task dependency graph, theme constants, image compression
+- Utilities: offline queue, notification queue, task dependency graph, theme constants, image compression
 
 ## Installed Packages
 - expo-camera, expo-image-picker (camera integration)
@@ -51,4 +59,7 @@ All 7 build phases + 5 Kaizen cycles complete.
 - 2026-04-01: Tech stack: Expo SDK 54, Router v4, NativeWind v4, Supabase, Zustand
 - 2026-04-02: All 7 phases completed in continuous build session
 - 2026-04-02: Kaizen Cycles 1-5 completed: camera, compression, charts, notifications
-- 2026-04-02: 94 tests covering services, stores, hooks, utilities
+- 2026-04-02: Kaizen Cycles 6-8 completed: auto-notifications, gallery, offline queue
+- 2026-04-02: CSO audit 9/10 — storage policies hardened
+- 2026-04-02: Code review — 3 CRITICAL + 4 HIGH issues fixed
+- 2026-04-02: v1.0 tagged

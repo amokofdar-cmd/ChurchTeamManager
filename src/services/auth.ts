@@ -1,9 +1,19 @@
 import { supabase } from './supabase';
-import { makeRedirectUri } from 'expo-auth-session';
-import * as WebBrowser from 'expo-web-browser';
-import * as QueryParams from 'expo-auth-session/build/QueryParams';
 
-WebBrowser.maybeCompleteAuthSession();
+// Lazy-load OAuth modules — they require native modules (ExpoCryptoAES)
+// that crash in Expo Go at import time
+let makeRedirectUri: typeof import('expo-auth-session').makeRedirectUri | null = null;
+let WebBrowser: typeof import('expo-web-browser') | null = null;
+let QueryParams: { getQueryParams: (url: string) => { params: Record<string, string>; errorCode: string | null } } | null = null;
+
+try {
+  makeRedirectUri = require('expo-auth-session').makeRedirectUri;
+  WebBrowser = require('expo-web-browser');
+  QueryParams = require('expo-auth-session/build/QueryParams');
+  WebBrowser?.maybeCompleteAuthSession();
+} catch {
+  // OAuth modules unavailable (Expo Go / missing native modules)
+}
 
 export async function signUp(email: string, password: string, fullName: string) {
   const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -16,9 +26,6 @@ export async function signUp(email: string, password: string, fullName: string) 
 
   if (authError) throw authError;
   if (!authData.user) throw new Error('Registration failed');
-
-  // Profile row is created automatically by the handle_new_user trigger
-  // in supabase/migrations/001_profiles.sql — no explicit insert needed.
 
   return authData;
 }
@@ -59,6 +66,10 @@ export async function getCurrentUser() {
 }
 
 export async function signInWithGoogle() {
+  if (!makeRedirectUri || !WebBrowser || !QueryParams) {
+    throw new Error('Google Sign-In is not available in Expo Go. Please use a development build.');
+  }
+
   const redirectTo = makeRedirectUri();
 
   const { data, error } = await supabase.auth.signInWithOAuth({

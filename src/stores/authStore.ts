@@ -14,6 +14,7 @@ interface AuthState {
   initialize: () => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -64,6 +65,22 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       const data = await authService.signIn(email, password);
       const profile = await getProfile(data.session.user.id);
       set({ session: data.session, profile, isLoading: false });
+    } catch (err) {
+      set({ error: (err as Error).message, isLoading: false });
+      throw err;
+    }
+  },
+
+  signInWithGoogle: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const data = await authService.signInWithGoogle();
+      if (data.session) {
+        const profile = await getProfile(data.session.user.id);
+        set({ session: data.session, profile, isLoading: false });
+      } else {
+        set({ isLoading: false });
+      }
     } catch (err) {
       set({ error: (err as Error).message, isLoading: false });
       throw err;

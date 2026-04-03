@@ -208,6 +208,44 @@ export interface SkillCatalogItem {
   created_at: string;
 }
 
+// RSVPs
+export type RsvpStatus = 'attending' | 'late' | 'absent';
+
+export interface EventRsvp {
+  id: string;
+  event_id: string;
+  user_id: string;
+  status: RsvpStatus;
+  proposed_time: string | null;
+  admin_approved: boolean;
+  created_at: string;
+  updated_at: string;
+  user?: Profile;
+}
+
+export interface EventRsvpInsert {
+  event_id: string;
+  user_id: string;
+  status: RsvpStatus;
+  proposed_time?: string | null;
+}
+
+// Task Assignments (multi-person)
+export interface TaskAssignment {
+  id: string;
+  task_id: string;
+  user_id: string;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  user?: Profile;
+}
+
+export interface TaskAssignmentInsert {
+  task_id: string;
+  user_id: string;
+}
+
 export interface FailoverSuggestion {
   task: Task;
   missingUser: Profile;

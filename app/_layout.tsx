@@ -1,5 +1,5 @@
 import '../global.css';
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
@@ -59,10 +59,23 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-/** Registers for push notifications when authenticated */
+/** Registers for push notifications when authenticated. Silently fails in Expo Go. */
 function NotificationInit() {
   useNotifications();
   return null;
+}
+
+/** Error boundary so notification failures never crash the app */
+class NotificationBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
 }
 
 export default function RootLayout() {
@@ -71,7 +84,7 @@ export default function RootLayout() {
   return (
     <AuthGate>
       <ThemeSync />
-      <NotificationInit />
+      <NotificationBoundary><NotificationInit /></NotificationBoundary>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="auth" />

@@ -52,7 +52,7 @@ export function usePhotoCapture(): UsePhotoCaptureReturn {
       const result = await ImagePicker.launchCameraAsync({
         cameraType: ImagePicker.CameraType.front,
         allowsEditing: false,
-        quality: 0.8,
+        quality: 1, // Full quality — compressImage handles compression
         base64: true,
         mediaTypes: ['images'],
       });
@@ -98,7 +98,7 @@ export function usePhotoCapture(): UsePhotoCaptureReturn {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
-        quality: 0.8,
+        quality: 1, // Full quality — compressImage handles compression
         base64: true,
       });
 

@@ -22,19 +22,19 @@ function ThemeSync() {
 }
 
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { session, isInitialized, initialize, setSession } = useAuthStore();
+  const { session, isInitialized, setSession } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
-    initialize();
-
+    // Single source of truth: onAuthStateChange fires INITIAL_SESSION on mount
+    // and handles all subsequent auth state changes. No separate initialize() needed.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [setSession]);
 
   useEffect(() => {
     if (!isInitialized) return;

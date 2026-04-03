@@ -105,12 +105,12 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   setSession: (session) => {
     if (session) {
-      set({ session });
+      set({ session, isInitialized: true });
       getProfile(session.user.id)
         .then((profile) => set({ profile }))
         .catch(() => {});
     } else {
-      set({ session: null, profile: null });
+      set({ session: null, profile: null, isInitialized: true });
     }
   },
 

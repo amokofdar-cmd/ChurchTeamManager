@@ -7,6 +7,7 @@ export interface Profile {
   phone: string | null;
   role: Role;
   is_active: boolean;
+  push_token: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -25,6 +26,7 @@ export interface ProfileUpdate {
   phone?: string | null;
   role?: Role;
   is_active?: boolean;
+  push_token?: string | null;
 }
 
 // Equipment

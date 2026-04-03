@@ -152,8 +152,9 @@ export function computeCapacityInsight(
     return { needMorePeople: false, reason: 'Insufficient timing data', evidence: '', setupTimeTrend: 'stable' };
   }
 
-  const firstHalf = setupTimes.slice(Math.floor(setupTimes.length / 2));
-  const secondHalf = setupTimes.slice(0, Math.floor(setupTimes.length / 2));
+  // recentEvents sorted descending, so earlier indices = newer data
+  const secondHalf = setupTimes.slice(0, Math.floor(setupTimes.length / 2)); // newer
+  const firstHalf = setupTimes.slice(Math.floor(setupTimes.length / 2));     // older
   const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
   const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
 
@@ -190,12 +191,15 @@ export function computeDashboardSummary(
   clockIns: ClockIn[],
   tasks: Task[],
   equipment: Equipment[],
-  spofCount: number
+  spofCount: number,
+  teamSize: number = 1
 ): DashboardSummary {
   const upcomingEvents = events.filter((e) => e.status === 'upcoming').length;
   const completedEvents = events.filter((e) => e.status === 'completed' || e.status === 'active');
   const totalAttendance = clockIns.length;
-  const attendanceRate = completedEvents.length > 0 ? totalAttendance / (completedEvents.length * 10) : 0; // approximate
+  const attendanceRate = completedEvents.length > 0 && teamSize > 0
+    ? totalAttendance / (completedEvents.length * teamSize)
+    : 0;
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
   const taskCompletionRate = tasks.length > 0 ? completedTasks / tasks.length : 0;
 

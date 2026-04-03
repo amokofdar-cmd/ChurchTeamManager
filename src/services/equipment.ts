@@ -65,29 +65,26 @@ export async function retireEquipment(id: string): Promise<void> {
 }
 
 export async function handoffEquipment(handoff: HandoffInsert): Promise<EquipmentHandoff> {
-  // Insert handoff record
-  const { data: handoffData, error: handoffError } = await supabase
+  // Atomic handoff via database RPC (single transaction)
+  const { data: handoffId, error: rpcError } = await supabase.rpc('handoff_equipment', {
+    p_equipment_id: handoff.equipment_id,
+    p_from_user_id: handoff.from_user_id,
+    p_to_user_id: handoff.to_user_id,
+    p_notes: handoff.notes ?? null,
+    p_photo_url: handoff.photo_url ?? null,
+  });
+
+  if (rpcError) throw rpcError;
+
+  // Fetch the created handoff record for return
+  const { data, error } = await supabase
     .from('equipment_handoffs')
-    .insert(handoff)
     .select()
+    .eq('id', handoffId)
     .single();
 
-  if (handoffError) throw handoffError;
-
-  // Update equipment's current holder
-  const newStatus: EquipmentStatus = handoff.to_user_id ? 'in_use' : 'available';
-  const { error: updateError } = await supabase
-    .from('equipment')
-    .update({
-      current_holder_id: handoff.to_user_id,
-      status: newStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', handoff.equipment_id);
-
-  if (updateError) throw updateError;
-
-  return handoffData as EquipmentHandoff;
+  if (error) throw error;
+  return data as EquipmentHandoff;
 }
 
 export async function getHandoffHistory(equipmentId: string): Promise<EquipmentHandoff[]> {

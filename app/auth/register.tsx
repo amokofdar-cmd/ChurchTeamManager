@@ -11,6 +11,7 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [success, setSuccess] = useState(false);
   const { signUp, isLoading, error, clearError } = useAuthStore();
 
   const passwordsMatch = password === confirmPassword;
@@ -18,13 +19,35 @@ export default function RegisterScreen() {
   const isValid = fullName.trim() && isValidEmail && password.length >= 6 && passwordsMatch;
 
   const handleRegister = async () => {
-    if (!isValid) return;
+    if (!isValid || isLoading) return;
     try {
       await signUp(email.trim(), password, fullName.trim());
+      setSuccess(true);
     } catch {
       // Error handled by store
     }
   };
+
+  if (success) {
+    return (
+      <SafeAreaView className="flex-1 bg-white dark:bg-gray-900 items-center justify-center px-6">
+        <View className="w-20 h-20 rounded-full bg-green-100 dark:bg-green-900 items-center justify-center mb-6">
+          <Text className="text-4xl">✉️</Text>
+        </View>
+        <Text className="text-2xl font-bold text-gray-900 dark:text-white text-center mb-3">
+          Check your email
+        </Text>
+        <Text className="text-base text-gray-500 dark:text-gray-400 text-center mb-8">
+          We sent a confirmation link to {email}. Tap it to activate your account, then sign in.
+        </Text>
+        <Link href="/auth/login" asChild>
+          <Pressable className="bg-primary-600 rounded-xl px-8 py-4 min-h-[44px]">
+            <Text className="text-white font-semibold text-base">Go to Sign In</Text>
+          </Pressable>
+        </Link>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-white dark:bg-gray-900">
@@ -34,7 +57,7 @@ export default function RegisterScreen() {
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-1 justify-center px-6"
+          contentContainerClassName="grow justify-center px-6 py-8"
           keyboardShouldPersistTaps="handled"
         >
           <View className="mb-8">
@@ -94,18 +117,18 @@ export default function RegisterScreen() {
           />
 
           <Button
-            title="Create Account"
+            title={isLoading ? 'Creating Account...' : 'Create Account'}
             onPress={handleRegister}
             isLoading={isLoading}
-            disabled={!isValid}
+            disabled={!isValid || isLoading}
           />
 
-          <View className="flex-row items-center justify-center mt-6">
+          <View className="flex-row items-center justify-center mt-6 mb-4">
             <Text className="text-gray-500 dark:text-gray-400">
               Already have an account?{' '}
             </Text>
             <Link href="/auth/login" asChild>
-              <Pressable>
+              <Pressable className="min-h-[44px] justify-center">
                 <Text className="text-primary-600 dark:text-primary-400 font-semibold">
                   Sign In
                 </Text>

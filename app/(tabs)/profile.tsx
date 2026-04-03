@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { View, Text, ScrollView, Image, Pressable, Alert } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useSettingsStore } from '../../src/stores/settingsStore';
-import { updateProfile } from '../../src/services/profiles';
+import { updateProfile, uploadAvatar } from '../../src/services/profiles';
 import { Input } from '../../src/components/Input';
 import { Button } from '../../src/components/Button';
 import { RoleBadge } from '../../src/components/RoleBadge';
@@ -25,6 +26,65 @@ export default function ProfileScreen() {
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const handleAvatarPress = async () => {
+    if (uploadingAvatar) return;
+    Alert.alert('Change Photo', 'Choose a source', [
+      {
+        text: 'Camera',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestCameraPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permission needed', 'Camera access is required to take a photo.');
+            return;
+          }
+          const result = await ImagePicker.launchCameraAsync({
+            cameraType: ImagePicker.CameraType.front,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 1,
+          });
+          if (!result.canceled && result.assets?.[0]) {
+            await doAvatarUpload(result.assets[0].uri);
+          }
+        },
+      },
+      {
+        text: 'Gallery',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permission needed', 'Photo library access is required.');
+            return;
+          }
+          const result = await ImagePicker.launchImageLibraryAsync({
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 1,
+          });
+          if (!result.canceled && result.assets?.[0]) {
+            await doAvatarUpload(result.assets[0].uri);
+          }
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  const doAvatarUpload = async (uri: string) => {
+    if (!profile) return;
+    setUploadingAvatar(true);
+    try {
+      const avatarUrl = await uploadAvatar(profile.id, uri);
+      await updateProfile(profile.id, { avatar_url: avatarUrl });
+      await refreshProfile();
+    } catch {
+      Alert.alert('Error', 'Failed to upload photo. Please try again.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   // Fix: Sync form state when profile changes externally (e.g., refresh)
   useEffect(() => {
@@ -65,18 +125,27 @@ export default function ProfileScreen() {
       <ScrollView className="flex-1 px-4 pt-4">
         {/* Avatar and Name */}
         <View className="items-center mb-6">
-          {profile.avatar_url ? (
-            <Image
-              source={{ uri: profile.avatar_url }}
-              className="w-24 h-24 rounded-full bg-gray-200 mb-3"
-            />
-          ) : (
-            <View className="w-24 h-24 rounded-full bg-primary-100 dark:bg-primary-900 items-center justify-center mb-3">
-              <Text className="text-3xl font-bold text-primary-600 dark:text-primary-300">
-                {profile.full_name.charAt(0).toUpperCase()}
-              </Text>
+          <Pressable onPress={handleAvatarPress} className="relative mb-3" accessibilityLabel="Change profile photo">
+            {profile.avatar_url ? (
+              <Image
+                source={{ uri: profile.avatar_url }}
+                className="w-24 h-24 rounded-full bg-gray-200"
+              />
+            ) : (
+              <View className="w-24 h-24 rounded-full bg-primary-100 dark:bg-primary-900 items-center justify-center">
+                <Text className="text-3xl font-bold text-primary-600 dark:text-primary-300">
+                  {profile.full_name.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
+            <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary-600 items-center justify-center border-2 border-white dark:border-gray-900">
+              {uploadingAvatar ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="camera" size={14} color="#FFFFFF" />
+              )}
             </View>
-          )}
+          </Pressable>
 
           {!isEditing ? (
             <>

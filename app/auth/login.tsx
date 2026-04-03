@@ -28,7 +28,7 @@ export default function LoginScreen() {
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-1 justify-center px-6"
+          contentContainerClassName="grow justify-center px-6 py-8"
           keyboardShouldPersistTaps="handled"
         >
           <View className="mb-8">

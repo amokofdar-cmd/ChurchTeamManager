@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react';
-import { View, Text, FlatList, TextInput, Alert, Pressable } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, Text, FlatList, TextInput, Alert, Pressable, Modal, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTeamStore, useFilteredMembers } from '../../src/stores/teamStore';
@@ -7,6 +7,7 @@ import { useAuthStore } from '../../src/stores/authStore';
 import { MemberCard } from '../../src/components/MemberCard';
 import { EmptyState } from '../../src/components/EmptyState';
 import { SkeletonCard } from '../../src/components/SkeletonCard';
+import { inviteMember } from '../../src/services/profiles';
 import type { Profile, Role } from '../../src/types/database';
 
 export default function TeamScreen() {
@@ -20,11 +21,34 @@ export default function TeamScreen() {
   const profile = useAuthStore((s) => s.profile);
   const isAdmin = profile?.role === 'admin';
 
+  const [showInvite, setShowInvite] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviting, setInviting] = useState(false);
+
   const filteredMembers = useFilteredMembers();
 
   useEffect(() => {
     fetchMembers();
   }, [fetchMembers]);
+
+  const handleInvite = useCallback(async () => {
+    const email = inviteEmail.trim();
+    if (!email) {
+      Alert.alert('Email required', 'Please enter an email address.');
+      return;
+    }
+    setInviting(true);
+    try {
+      await inviteMember(email);
+      setShowInvite(false);
+      setInviteEmail('');
+      Alert.alert('Invitation sent', `Invitation sent to ${email}`);
+    } catch {
+      Alert.alert('Error', 'Failed to send invitation. Please try again.');
+    } finally {
+      setInviting(false);
+    }
+  }, [inviteEmail]);
 
   const handleMemberPress = useCallback(
     (member: Profile) => {
@@ -91,9 +115,22 @@ export default function TeamScreen() {
       <View className="px-4 pt-4 pb-2">
         <View className="flex-row items-center justify-between mb-4">
           <Text className="text-2xl font-bold text-gray-900 dark:text-white">Team</Text>
-          <Text className="text-sm text-gray-500 dark:text-gray-400">
-            {members.length} member{members.length !== 1 ? 's' : ''}
-          </Text>
+          <View className="flex-row items-center gap-3">
+            <Text className="text-sm text-gray-500 dark:text-gray-400">
+              {members.length} member{members.length !== 1 ? 's' : ''}
+            </Text>
+            {isAdmin ? (
+              <Pressable
+                onPress={() => setShowInvite(true)}
+                className="w-11 h-11 items-center justify-center rounded-full bg-blue-600"
+                accessibilityLabel="Invite member"
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <Ionicons name="person-add" size={20} color="white" />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         <View className="flex-row items-center bg-white dark:bg-gray-800 rounded-xl px-4 min-h-[48px] border border-gray-200 dark:border-gray-700">
@@ -113,6 +150,67 @@ export default function TeamScreen() {
           ) : null}
         </View>
       </View>
+
+      <Modal
+        visible={showInvite}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowInvite(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1 justify-end"
+        >
+          <View className="bg-white dark:bg-gray-800 rounded-t-3xl px-6 pt-6 pb-10 shadow-lg">
+            <View className="flex-row items-center justify-between mb-6">
+              <Text className="text-xl font-bold text-gray-900 dark:text-white">Invite Member</Text>
+              <Pressable
+                onPress={() => { setShowInvite(false); setInviteEmail(''); }}
+                className="w-11 h-11 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700"
+                accessibilityLabel="Close invite modal"
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <Ionicons name="close" size={20} color="#6B7280" />
+              </Pressable>
+            </View>
+
+            <Text className="text-sm text-gray-500 dark:text-gray-400 mb-2">
+              Enter the email address of the person you want to invite.
+            </Text>
+
+            <View className="flex-row items-center bg-gray-100 dark:bg-gray-700 rounded-xl px-4 min-h-[48px] mb-4 border border-gray-200 dark:border-gray-600">
+              <Ionicons name="mail-outline" size={20} color="#9CA3AF" />
+              <TextInput
+                className="flex-1 ml-2 text-base text-gray-900 dark:text-white"
+                placeholder="name@example.com"
+                placeholderTextColor="#9CA3AF"
+                value={inviteEmail}
+                onChangeText={setInviteEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+                accessibilityLabel="Invite email address"
+              />
+            </View>
+
+            <Pressable
+              onPress={handleInvite}
+              disabled={inviting}
+              className="h-12 bg-blue-600 rounded-xl items-center justify-center"
+              accessibilityLabel="Send invite"
+              accessibilityRole="button"
+            >
+              {inviting ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text className="text-white font-semibold text-base">Send Invite</Text>
+              )}
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {isFirstLoad ? (
         <View className="px-4 pt-2">

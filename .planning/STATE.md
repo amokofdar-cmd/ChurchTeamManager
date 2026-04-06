@@ -1,10 +1,13 @@
 # Project State — ChurchTeamManager
 
+## Current Milestone
+v2.0 — Event Flow Overhaul
+
 ## Current Phase
-v1.0 Release — All phases and Kaizen cycles complete
+Phase 8: UI Bug Fixes (in progress — plan 03/03 complete)
 
 ## Status
-All 7 build phases + 10 Kaizen cycles complete. Tagged v1.0.
+v1.0 complete (7 phases + 10 Kaizen cycles, tagged). v2.0 planning in progress — 6 new phases (8-13).
 
 ## Phase Progress
 
@@ -63,3 +66,6 @@ All 7 build phases + 10 Kaizen cycles complete. Tagged v1.0.
 - 2026-04-02: CSO audit 9/10 — storage policies hardened
 - 2026-04-02: Code review — 3 CRITICAL + 4 HIGH issues fixed
 - 2026-04-02: v1.0 tagged
+- 2026-04-06: Phase 8 plan 03 — Use Modal+TextInput for cross-platform invite flow (Alert.prompt is iOS-only)
+- 2026-04-06: Phase 8 plan 03 — Trigger chain verified: 001 creates on_auth_user_created, 008 replaces function; no recreation needed
+- 2026-04-06: Phase 8 plan 01 — KAV placed inside SafeAreaView wrapping ScrollView (matches auth screen pattern); SelfieCamera overlay stays outside KAV; R8.2 already implemented in register.tsx

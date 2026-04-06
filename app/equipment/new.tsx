@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, Alert } from 'react-native';
+import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Input } from '../../src/components/Input';
@@ -41,6 +41,10 @@ export default function NewEquipmentScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       <ScrollView className="flex-1 px-4 pt-4" keyboardShouldPersistTaps="handled">
         <Text className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
           Add Equipment
@@ -98,6 +102,7 @@ export default function NewEquipmentScreen() {
         <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
         <View className="h-8" />
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

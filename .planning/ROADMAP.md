@@ -202,7 +202,7 @@
 
 ---
 
-## Phase Summary
+## v1.0 Phase Summary
 
 | # | Phase | Requirements | Key Deliverable |
 |---|-------|-------------|-----------------|
@@ -213,3 +213,180 @@
 | 5 | Analytics | R5.1-R5.5 | Dashboard with attendance/task/capacity metrics |
 | 6 | Polish | R6.1-R6.6 | Notifications, offline, dark mode, process ordering |
 | 7 | Audit + Retro | R7.1-R7.6 | Security/performance/a11y audits, documentation |
+
+---
+---
+
+## Milestone: v2.0 — Event Flow Overhaul
+
+**Critical concept:** Tasks and skills are THE SAME THING. A team member's "skills" = "tasks they can do." Their profile lists which tasks they're capable of. When an event is created with required tasks, the app matches event tasks against team members' task capabilities.
+
+### Phase 8: UI Bug Fixes
+**Goal**: Fix all known UI bugs before building new features — keyboard handling, signup UX, photo picker, admin flow, Google Sign-In.
+
+**Requirements**: R8.1, R8.2, R8.3, R8.4, R8.5
+
+**Deliverables**:
+- KeyboardAvoidingView + ScrollView wrapping on ALL screens (not just register)
+- Sign-up button loading state + "Check your email to confirm" success message
+- Profile photo picker working — tap to change avatar via camera or gallery
+- Auto-admin trigger for first user + admin invite flow for subsequent admins
+- Google Sign-In button hidden in Expo Go or shows clear "not available" message
+
+**Success Criteria**:
+- [ ] Keyboard never blocks any button or link on any screen
+- [ ] Sign-up button shows spinner, disables on press, shows confirmation on success
+- [ ] Profile photo picker opens camera/gallery and uploads successfully
+- [ ] First registered user auto-promoted to admin role
+- [ ] Google Sign-In gracefully handled in Expo Go (hidden or clear message)
+- [ ] All existing 103 tests still pass
+
+**Dependencies**: None (bug fixes on existing code)
+
+---
+
+### Phase 9: Task System Rework
+**Goal**: Unify tasks and skills into a single concept — "tasks you can do" = your capabilities. Create admin-managed master task list that drives both profiles and event task selection.
+
+**Requirements**: R9.1, R9.2, R9.3, R9.4
+
+**Deliverables**:
+- Master task list CRUD (admin creates/edits reusable tasks with description + estimated duration)
+- Rename skill_catalog → task_catalog conceptually (or alias), keep DB compatible
+- Profile "My Tasks/Skills" section where members select tasks they can do from master list
+- Admin can edit anyone's task capabilities
+- Task matching: event tasks matched against member capabilities for assignment suggestions
+
+**Success Criteria**:
+- [ ] Admin can create, edit, delete master tasks with description and estimated duration
+- [ ] Members can select which master tasks they can do from their profile
+- [ ] Admin can edit any member's task capabilities
+- [ ] Existing skill/failover logic still works with unified model
+- [ ] Tests cover master task CRUD and profile capability management
+
+**Dependencies**: Phase 8 (UI bugs fixed first)
+
+**Plans:** 2 plans
+
+Plans:
+- [ ] 09-01-PLAN.md -- Data layer: migration, types, service CRUD, capability matching engine
+- [ ] 09-02-PLAN.md -- UI: Master Tasks screen, Profile My Tasks, admin capability management
+---
+
+### Phase 10: Event Creation + RSVP
+**Goal**: Enhanced event creation with clock-in time, task selection from master list, equipment, and notes. Full RSVP system with attending/late/absent responses and admin approval for late requests.
+
+**Requirements**: R10.1, R10.2, R10.3, R10.4
+
+**Deliverables**:
+- Enhanced event creation form: name, date/time, clock-in time, tasks from master list, equipment needed, notes per task
+- RSVP system: "Attending" / "Late" + proposed arrival / "Absent" + reason
+- Admin approval/denial flow for late requests
+- Event detail shows RSVP status for all team members
+- Notifications: new event created, late request approved/denied
+
+**Success Criteria**:
+- [ ] Event creation includes clock-in time, task selection, equipment, notes
+- [ ] Team members can RSVP with attending/late/absent
+- [ ] Late RSVPs include proposed arrival time and require admin approval
+- [ ] Admin can approve/deny late requests from event detail screen
+- [ ] Event detail shows all RSVPs with status
+- [ ] Tests cover event creation, RSVP submission, admin approval flow
+
+**Dependencies**: Phase 9 (master task list exists for event task selection)
+
+**Plans:** 3 plans
+
+Plans:
+- [ ] 10-01-PLAN.md -- DB migration + types + service for clock_in_time, event_tasks, event_equipment
+- [ ] 10-02-PLAN.md -- Enhanced event creation form UI with all new fields
+- [ ] 10-03-PLAN.md -- RSVP UI, admin late approval, event notifications
+---
+
+### Phase 11: Clock-In + Smart Task Assignment
+**Goal**: Enhanced clock-in flow with late detection, smart task assignment suggestions based on who showed up and their capabilities, parallel/sequential task ordering.
+
+**Requirements**: R11.1, R11.2, R11.3, R11.4, R11.5
+
+**Deliverables**:
+- Enhanced clock-in: late without prior approval = marked "unapproved late"
+- Notification to everyone when each person clocks in
+- Smart task assignment engine: suggests assignments based on attendance + capabilities
+- Admin can override/adjust suggestions
+- Multi-person task assignment (multiple people on one task)
+- Sequential reassignment (one person across multiple tasks)
+- Task ordering: admin marks tasks as parallel or sequential
+- App respects ordering when suggesting assignments
+
+**Success Criteria**:
+- [ ] Unapproved late clock-ins flagged distinctly from approved late
+- [ ] Clock-in triggers notification to all team members
+- [ ] Assignment engine suggests tasks based on attendance + capabilities
+- [ ] Multiple people can be assigned to one task
+- [ ] One person can be assigned to multiple sequential tasks
+- [ ] Parallel/sequential ordering respected in suggestions
+- [ ] Admin can override all suggestions
+- [ ] Tests cover assignment engine, multi-assignment, ordering logic
+
+**Dependencies**: Phase 10 (events have tasks + RSVPs, clock-in time defined)
+
+---
+
+### Phase 12: Live Event Tracking + Notifications
+**Goal**: Real-time event tracking with task start/complete, next-task suggestions, late joiner tracking, and comprehensive notification system.
+
+**Requirements**: R12.1, R12.2, R12.3, R12.4, R12.5
+
+**Deliverables**:
+- "Start Task" button → notification to whole team, tracks start time
+- "Complete Task" → notification to team, tracks end time, suggests next task based on capabilities
+- Late joiner: if someone clocks in late and joins in-progress task → notification
+- Skill gap warning: not enough people with capability X for this event
+- Full notification system: clock-in, task started, task completed, assigned/reassigned, late request approved/denied, new event, skill gap warning
+- All notifications go to everyone (not just admin)
+
+**Success Criteria**:
+- [ ] Start task records start time, sends notification
+- [ ] Complete task records end time, sends notification, suggests next task
+- [ ] Late joiner notification fires when joining in-progress task
+- [ ] Skill gap warning fires when event has uncoverable tasks
+- [ ] All 7 notification types implemented and fire correctly
+- [ ] Tests cover task lifecycle, notifications, next-task suggestion
+
+**Dependencies**: Phase 11 (task assignments exist, ordering defined)
+
+---
+
+### Phase 13: Analytics v2
+**Goal**: Collect detailed event performance data and display basic stats — clock-in timing, task duration, who-did-what tracking.
+
+**Requirements**: R13.1, R13.2, R13.3
+
+**Deliverables**:
+- Track: clock-in time vs expected time per event
+- Track: task duration (start → complete) per task per person
+- Track: who did what task at which event
+- Basic stats display: average clock-in punctuality, average task duration by task type, per-member task history
+- Analytics dashboard updated with v2 metrics
+
+**Success Criteria**:
+- [ ] Clock-in punctuality tracked and displayed (expected vs actual)
+- [ ] Task duration tracked and displayed per task type
+- [ ] Who-did-what history viewable per member and per event
+- [ ] Analytics dashboard shows v2 metrics
+- [ ] Tests cover data collection and stat calculations
+
+**Dependencies**: Phase 12 (task start/complete times recorded)
+
+---
+
+## v2.0 Phase Summary
+
+| # | Phase | Requirements | Key Deliverable |
+|---|-------|-------------|-----------------|
+| 8 | UI Bug Fixes | R8.1-R8.5 | Keyboard, signup, photo, admin, Google auth fixes |
+| 9 | Task System Rework | R9.1-R9.4 | Unified task/skill model, master task list |
+| 10 | Event Creation + RSVP | R10.1-R10.4 | Enhanced events, RSVP with admin approval |
+| 11 | Clock-In + Smart Assignment | R11.1-R11.5 | Smart assignment engine, multi-person, ordering |
+| 12 | Live Event Tracking | R12.1-R12.5 | Real-time tracking, notifications, next-task |
+| 13 | Analytics v2 | R13.1-R13.3 | Performance data collection + basic stats |

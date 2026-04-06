@@ -389,6 +389,12 @@ Plans:
 - [ ] Analytics dashboard shows v2 metrics
 - [ ] Tests cover data collection and stat calculations
 
+**Plans:** 2 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — TDD: v2 analytics types + computation functions (punctuality, duration, who-did-what)
+- [ ] 13-02-PLAN.md — Hook extension + dashboard UI with charts and history sections
+
 **Dependencies**: Phase 12 (task start/complete times recorded)
 
 ---

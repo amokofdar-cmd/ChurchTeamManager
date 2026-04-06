@@ -243,11 +243,11 @@
 
 **Dependencies**: None (bug fixes on existing code)
 
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 08-01-PLAN.md -- KeyboardAvoidingView on all input screens + verify sign-up flow
-- [ ] 08-02-PLAN.md -- Profile photo picker fix + Google Sign-In Expo Go handling
+- [x] 08-02-PLAN.md -- Profile photo picker fix + Google Sign-In Expo Go handling
 - [ ] 08-03-PLAN.md -- Admin auto-promotion verification + invite flow
 ---
 
@@ -403,7 +403,7 @@ Plans:
 
 | # | Phase | Requirements | Key Deliverable |
 |---|-------|-------------|-----------------|
-| 8 | UI Bug Fixes | R8.1-R8.5 | Keyboard, signup, photo, admin, Google auth fixes |
+| 8 | 1/3 | In Progress|  |
 | 9 | Task System Rework | R9.1-R9.4 | Unified task/skill model, master task list |
 | 10 | Event Creation + RSVP | R10.1-R10.4 | Enhanced events, RSVP with admin approval |
 | 11 | Clock-In + Smart Assignment | R11.1-R11.5 | Smart assignment engine, multi-person, ordering |

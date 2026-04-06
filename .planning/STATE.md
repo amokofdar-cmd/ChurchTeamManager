@@ -63,3 +63,9 @@ All 7 build phases + 10 Kaizen cycles complete. Tagged v1.0.
 - 2026-04-02: CSO audit 9/10 — storage policies hardened
 - 2026-04-02: Code review — 3 CRITICAL + 4 HIGH issues fixed
 - 2026-04-02: v1.0 tagged
+- 2026-04-06: Phase 08 Plan 02 — Constants.appOwnership === 'expo' for Expo Go detection in login screen
+- 2026-04-06: Phase 08 Plan 02 — expo-file-system fallback in uploadAvatar for resilience when base64 is missing
+
+## Session
+Last run: 2026-04-06T22:25:35Z
+Stopped at: Completed 08-02-PLAN.md

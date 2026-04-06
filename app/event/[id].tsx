@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, Image } from 'react-native';
+import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, Image, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -117,7 +117,11 @@ export default function EventDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
-      <ScrollView className="flex-1 px-4 pt-4">
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+      <ScrollView className="flex-1 px-4 pt-4" keyboardShouldPersistTaps="handled">
         {/* Event Header */}
         <Text className="text-2xl font-bold text-gray-900 dark:text-white">{selectedEvent.title}</Text>
         <Text className="text-base text-gray-500 dark:text-gray-400 mt-1">
@@ -213,6 +217,7 @@ export default function EventDetailScreen() {
         </View>
         <View className="h-8" />
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {showCamera ? (
         <SelfieCamera

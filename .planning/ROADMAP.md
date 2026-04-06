@@ -243,6 +243,12 @@
 
 **Dependencies**: None (bug fixes on existing code)
 
+**Plans:** 3 plans
+
+Plans:
+- [ ] 08-01-PLAN.md -- KeyboardAvoidingView on all input screens + verify sign-up flow
+- [ ] 08-02-PLAN.md -- Profile photo picker fix + Google Sign-In Expo Go handling
+- [ ] 08-03-PLAN.md -- Admin auto-promotion verification + invite flow
 ---
 
 ### Phase 9: Task System Rework

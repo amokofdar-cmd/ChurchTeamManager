@@ -359,6 +359,13 @@ Plans:
 - [ ] All 7 notification types implemented and fire correctly
 - [ ] Tests cover task lifecycle, notifications, next-task suggestion
 
+**Plans:** 3 plans
+
+Plans:
+- [ ] 12-01-PLAN.md — Task lifecycle service (start/complete) + next-task suggestion algorithm
+- [ ] 12-02-PLAN.md — Consolidated team notification service (all 7 types + offline queue)
+- [ ] 12-03-PLAN.md — UI wiring: Start/Complete buttons, suggestion banner, late joiner, skill gap alert
+
 **Dependencies**: Phase 11 (task assignments exist, ordering defined)
 
 ---

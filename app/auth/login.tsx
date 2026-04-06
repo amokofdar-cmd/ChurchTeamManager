@@ -3,9 +3,12 @@ import { View, Text, KeyboardAvoidingView, Platform, ScrollView, Pressable } fro
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { Input } from '../../src/components/Input';
 import { Button } from '../../src/components/Button';
 import { useAuthStore } from '../../src/stores/authStore';
+
+const isExpoGo = Constants.appOwnership === 'expo';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -105,22 +108,31 @@ export default function LoginScreen() {
             <View className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
           </View>
 
-          <Pressable
-            onPress={handleGoogleSignIn}
-            disabled={googleLoading || isLoading}
-            className={`min-h-[48px] px-6 py-3 rounded-xl items-center justify-center flex-row border border-gray-300 dark:border-gray-600 ${googleLoading ? 'opacity-50' : ''}`}
-          >
-            {googleLoading ? (
-              <Text className="text-base font-semibold text-gray-700 dark:text-gray-300">Signing in...</Text>
-            ) : (
-              <>
-                <Ionicons name="logo-google" size={20} color="#4285F4" />
-                <Text className="text-base font-semibold text-gray-700 dark:text-gray-300 ml-3">
-                  Continue with Google
-                </Text>
-              </>
-            )}
-          </Pressable>
+          {isExpoGo ? (
+            <View className="min-h-[48px] px-6 py-3 rounded-xl items-center justify-center flex-row border border-gray-200 dark:border-gray-700 opacity-50">
+              <Ionicons name="logo-google" size={20} color="#9CA3AF" />
+              <Text className="text-sm text-gray-400 dark:text-gray-500 ml-3">
+                Google Sign-In available in production build
+              </Text>
+            </View>
+          ) : (
+            <Pressable
+              onPress={handleGoogleSignIn}
+              disabled={googleLoading || isLoading}
+              className={`min-h-[48px] px-6 py-3 rounded-xl items-center justify-center flex-row border border-gray-300 dark:border-gray-600 ${googleLoading ? 'opacity-50' : ''}`}
+            >
+              {googleLoading ? (
+                <Text className="text-base font-semibold text-gray-700 dark:text-gray-300">Signing in...</Text>
+              ) : (
+                <>
+                  <Ionicons name="logo-google" size={20} color="#4285F4" />
+                  <Text className="text-base font-semibold text-gray-700 dark:text-gray-300 ml-3">
+                    Continue with Google
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          )}
 
           <View className="flex-row items-center justify-center mt-6">
             <Text className="text-gray-500 dark:text-gray-400">

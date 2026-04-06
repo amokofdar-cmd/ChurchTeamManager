@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { compressImage } from '../utils/imageCompression';
+import * as FileSystem from 'expo-file-system';
 import type { Profile, ProfileUpdate } from '../types/database';
 
 export async function getProfile(userId: string): Promise<Profile> {
@@ -68,7 +69,16 @@ export async function inviteMember(email: string): Promise<void> {
 export async function uploadAvatar(userId: string, uri: string): Promise<string> {
   const compressed = await compressImage(uri);
   const fileName = `${userId}/avatar.jpg`;
-  const bytes = Uint8Array.from(atob(compressed.base64), (c) => c.charCodeAt(0));
+
+  let base64Data = compressed.base64;
+  if (!base64Data) {
+    const fileData = await FileSystem.readAsStringAsync(compressed.uri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    base64Data = fileData;
+  }
+
+  const bytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
 
   const { error: uploadError } = await supabase.storage
     .from('avatars')

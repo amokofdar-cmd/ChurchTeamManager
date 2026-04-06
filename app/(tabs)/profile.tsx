@@ -79,8 +79,9 @@ export default function ProfileScreen() {
       const avatarUrl = await uploadAvatar(profile.id, uri);
       await updateProfile(profile.id, { avatar_url: avatarUrl });
       await refreshProfile();
-    } catch {
-      Alert.alert('Error', 'Failed to upload photo. Please try again.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      Alert.alert('Upload Failed', message);
     } finally {
       setUploadingAvatar(false);
     }

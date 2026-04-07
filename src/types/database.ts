@@ -205,7 +205,24 @@ export interface SkillCatalogItem {
   name: string;
   category: SkillCategory;
   description: string | null;
+  estimated_duration: number | null;
+  is_archived: boolean;
   created_at: string;
+}
+
+export interface SkillCatalogInsert {
+  name: string;
+  category: SkillCategory;
+  description?: string | null;
+  estimated_duration?: number | null;
+}
+
+export interface SkillCatalogUpdate {
+  name?: string;
+  category?: SkillCategory;
+  description?: string | null;
+  estimated_duration?: number | null;
+  is_archived?: boolean;
 }
 
 // RSVPs

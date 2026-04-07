@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Skill, SkillCatalogItem, Proficiency, FailoverSuggestion, SinglePointOfFailure, SkillCategory } from '../types/database';
+import type { Skill, SkillCatalogItem, SkillCatalogUpdate, Proficiency, FailoverSuggestion, SinglePointOfFailure, SkillCategory } from '../types/database';
 import * as skillService from '../services/skills';
 
 interface SkillState {
@@ -12,13 +12,17 @@ interface SkillState {
   error: string | null;
 
   fetchCatalog: () => Promise<void>;
-  addToCatalog: (name: string, category: SkillCategory, description?: string) => Promise<void>;
+  addToCatalog: (name: string, category: SkillCategory, description?: string, estimatedDuration?: number | null) => Promise<void>;
+  updateCatalogItem: (id: string, updates: SkillCatalogUpdate) => Promise<void>;
+  archiveCatalogItem: (id: string) => Promise<void>;
   fetchAllSkills: () => Promise<void>;
   fetchMemberSkills: (userId: string) => Promise<void>;
   addSkill: (userId: string, skillName: string, proficiency: Proficiency) => Promise<void>;
+  addSkillForMember: (userId: string, skillName: string, proficiency: Proficiency) => Promise<void>;
   updateProficiency: (skillId: string, proficiency: Proficiency) => Promise<void>;
   verifySkill: (skillId: string, verifiedBy: string) => Promise<void>;
   removeSkill: (skillId: string) => Promise<void>;
+  removeSkillForMember: (skillId: string) => Promise<void>;
   setFailoverSuggestions: (suggestions: FailoverSuggestion[]) => void;
   setSPOFs: (spofs: SinglePointOfFailure[]) => void;
 }
@@ -41,10 +45,30 @@ export const useSkillStore = create<SkillState>()((set) => ({
     }
   },
 
-  addToCatalog: async (name, category, description) => {
+  addToCatalog: async (name, category, description, estimatedDuration) => {
     try {
-      const item = await skillService.addSkillToCatalog(name, category, description);
+      const item = await skillService.addSkillToCatalog(name, category, description, estimatedDuration);
       set((s) => ({ catalog: [...s.catalog, item] }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  updateCatalogItem: async (id, updates) => {
+    try {
+      const updated = await skillService.updateCatalogItem(id, updates);
+      set((s) => ({ catalog: s.catalog.map((item) => (item.id === id ? updated : item)) }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  archiveCatalogItem: async (id) => {
+    try {
+      await skillService.archiveCatalogItem(id);
+      set((s) => ({ catalog: s.catalog.filter((item) => item.id !== id) }));
     } catch (err) {
       set({ error: (err as Error).message });
       throw err;
@@ -77,6 +101,16 @@ export const useSkillStore = create<SkillState>()((set) => ({
         allSkills: [...s.allSkills, skill],
         memberSkills: [...s.memberSkills, skill],
       }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  addSkillForMember: async (userId, skillName, proficiency) => {
+    try {
+      const skill = await skillService.addSkill(userId, skillName, proficiency);
+      set((s) => ({ allSkills: [...s.allSkills, skill] }));
     } catch (err) {
       set({ error: (err as Error).message });
       throw err;
@@ -116,6 +150,16 @@ export const useSkillStore = create<SkillState>()((set) => ({
         allSkills: s.allSkills.filter((sk) => sk.id !== skillId),
         memberSkills: s.memberSkills.filter((sk) => sk.id !== skillId),
       }));
+    } catch (err) {
+      set({ error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  removeSkillForMember: async (skillId) => {
+    try {
+      await skillService.removeSkill(skillId);
+      set((s) => ({ allSkills: s.allSkills.filter((sk) => sk.id !== skillId) }));
     } catch (err) {
       set({ error: (err as Error).message });
       throw err;

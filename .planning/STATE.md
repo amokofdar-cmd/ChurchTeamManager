@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: — Full Team Coordination App
 status: Executing Phase 09
-last_updated: "2026-04-07T00:51:43.970Z"
+last_updated: "2026-04-07T02:30:00.000Z"
 progress:
   total_phases: 7
   completed_phases: 0
@@ -92,3 +92,5 @@ v1.0 complete (7 phases + 10 Kaizen cycles, tagged). v2.0 planning in progress �
 - 2026-04-06: Phase 8 plan 03 — Trigger chain verified: 001 creates on_auth_user_created, 008 replaces function; no recreation needed
 - 2026-04-06: Phase 09 Plan 01 — Migration 010 extends skill_catalog with estimated_duration and is_archived; capabilityMatcher is a pure function with no Supabase dependency
 - 2026-04-06: Phase 09 Plan 01 — null skill in requiredTaskNames matches all available members (any-skill tasks handled gracefully)
+- 2026-04-07: Phase 09 Plan 02 — Tasks tab added after Events; TaskCapabilityPicker uses addSkillForMember for all users (self and admin-editing-others); category filter chips with horizontal ScrollView
+- 2026-04-07: Phase 09 Plan 02 — Stopped at checkpoint:human-verify (Task 3) — Tasks 1+2 committed (9d7c7ef, a63ea35)

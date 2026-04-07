@@ -7,6 +7,7 @@ import { useAuthStore } from '../../src/stores/authStore';
 import { MemberCard } from '../../src/components/MemberCard';
 import { EmptyState } from '../../src/components/EmptyState';
 import { SkeletonCard } from '../../src/components/SkeletonCard';
+import { TaskCapabilityPicker } from '../../src/components/TaskCapabilityPicker';
 import { inviteMember } from '../../src/services/profiles';
 import type { Profile, Role } from '../../src/types/database';
 
@@ -24,6 +25,7 @@ export default function TeamScreen() {
   const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviting, setInviting] = useState(false);
+  const [selectedMemberForTasks, setSelectedMemberForTasks] = useState<string | null>(null);
 
   const filteredMembers = useFilteredMembers();
 
@@ -71,6 +73,10 @@ export default function TeamScreen() {
               }
             },
           })),
+          {
+            text: 'Manage Tasks',
+            onPress: () => setSelectedMemberForTasks(member.id),
+          },
           {
             text: 'Deactivate',
             style: 'destructive' as const,
@@ -210,6 +216,40 @@ export default function TeamScreen() {
             </Pressable>
           </View>
         </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Manage Tasks Modal (admin only) */}
+      <Modal
+        visible={selectedMemberForTasks !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSelectedMemberForTasks(null)}
+      >
+        <View className="flex-1 justify-end bg-black/40">
+          <View className="bg-white dark:bg-gray-900 rounded-t-3xl" style={{ maxHeight: '85%' }}>
+            <View className="flex-row items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-700">
+              <Text className="text-xl font-bold text-gray-900 dark:text-white">
+                Manage Tasks
+              </Text>
+              <Pressable
+                onPress={() => setSelectedMemberForTasks(null)}
+                className="w-11 h-11 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700"
+                accessibilityLabel="Close manage tasks modal"
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <Ionicons name="close" size={20} color="#6B7280" />
+              </Pressable>
+            </View>
+            {selectedMemberForTasks ? (
+              <TaskCapabilityPicker
+                userId={selectedMemberForTasks}
+                editable
+                onClose={() => setSelectedMemberForTasks(null)}
+              />
+            ) : null}
+          </View>
+        </View>
       </Modal>
 
       {isFirstLoad ? (

@@ -1,16 +1,25 @@
 import { useState, useEffect } from 'react';
-import { View, Text, ScrollView, Image, Pressable, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useSettingsStore } from '../../src/stores/settingsStore';
+import { useSkillStore } from '../../src/stores/skillStore';
 import { updateProfile, uploadAvatar } from '../../src/services/profiles';
 import { Input } from '../../src/components/Input';
 import { Button } from '../../src/components/Button';
 import { RoleBadge } from '../../src/components/RoleBadge';
+import { TaskCapabilityPicker } from '../../src/components/TaskCapabilityPicker';
+import type { Proficiency } from '../../src/types/database';
 
 type ThemeMode = 'light' | 'dark' | 'system';
+
+const proficiencyColors: Record<Proficiency, { bg: string; text: string }> = {
+  beginner: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-300' },
+  intermediate: { bg: 'bg-blue-100 dark:bg-blue-900', text: 'text-blue-700 dark:text-blue-300' },
+  expert: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300' },
+};
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'light', label: 'Light', icon: 'sunny-outline' },
@@ -22,11 +31,20 @@ export default function ProfileScreen() {
   const { profile, signOut, refreshProfile } = useAuthStore();
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
+  const memberSkills = useSkillStore((s) => s.memberSkills);
+  const fetchMemberSkills = useSkillStore((s) => s.fetchMemberSkills);
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [showTaskPicker, setShowTaskPicker] = useState(false);
+
+  useEffect(() => {
+    if (profile?.id) {
+      fetchMemberSkills(profile.id);
+    }
+  }, [profile?.id, fetchMemberSkills]);
 
   const handleAvatarPress = async () => {
     if (uploadingAvatar) return;
@@ -216,6 +234,100 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
         )}
+
+        {/* My Tasks Section */}
+        {profile ? (
+          <View className="mb-4">
+            <View className="flex-row items-center justify-between mb-2 px-1">
+              <View>
+                <Text className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                  My Tasks
+                </Text>
+                <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                  {memberSkills.length} task{memberSkills.length !== 1 ? 's' : ''}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setShowTaskPicker(true)}
+                className="px-3 h-9 rounded-lg bg-indigo-600 items-center justify-center"
+                accessibilityRole="button"
+                accessibilityLabel="Manage your task capabilities"
+              >
+                <Text className="text-white text-sm font-medium">Manage Tasks</Text>
+              </Pressable>
+            </View>
+
+            {memberSkills.length === 0 ? (
+              <Pressable
+                onPress={() => setShowTaskPicker(true)}
+                className="bg-white dark:bg-gray-800 rounded-xl p-4 items-center"
+                accessibilityRole="button"
+                accessibilityLabel="Add task capabilities"
+              >
+                <Ionicons name="list-outline" size={24} color="#9CA3AF" />
+                <Text className="text-sm text-gray-500 dark:text-gray-400 mt-1 text-center">
+                  No tasks selected. Tap to add tasks you can do.
+                </Text>
+              </Pressable>
+            ) : (
+              <View className="bg-white dark:bg-gray-800 rounded-xl p-4">
+                <View className="flex-row flex-wrap gap-2">
+                  {memberSkills.map((skill) => {
+                    const colors = proficiencyColors[skill.proficiency];
+                    return (
+                      <View
+                        key={skill.id}
+                        className={`flex-row items-center gap-1 px-3 py-1.5 rounded-full ${colors.bg}`}
+                      >
+                        <Text className={`text-xs font-medium ${colors.text}`}>
+                          {skill.skill_name}
+                        </Text>
+                        <View className="w-1 h-1 rounded-full bg-gray-400 dark:bg-gray-500 opacity-60" />
+                        <Text className={`text-xs ${colors.text} opacity-80`}>
+                          {skill.proficiency.charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        {/* Task Picker Modal */}
+        <Modal
+          visible={showTaskPicker}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setShowTaskPicker(false)}
+        >
+          <View className="flex-1 justify-end bg-black/40">
+            <View className="bg-white dark:bg-gray-900 rounded-t-3xl" style={{ maxHeight: '85%' }}>
+              <View className="flex-row items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-700">
+                <Text className="text-xl font-bold text-gray-900 dark:text-white">
+                  My Tasks
+                </Text>
+                <Pressable
+                  onPress={() => setShowTaskPicker(false)}
+                  className="w-11 h-11 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700"
+                  accessibilityLabel="Close task picker"
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Ionicons name="close" size={20} color="#6B7280" />
+                </Pressable>
+              </View>
+              {profile ? (
+                <TaskCapabilityPicker
+                  userId={profile.id}
+                  editable
+                  onClose={() => setShowTaskPicker(false)}
+                />
+              ) : null}
+            </View>
+          </View>
+        </Modal>
 
         {/* Theme Setting */}
         <View className="mb-2">

@@ -292,3 +292,194 @@ All requirements are testable. Each has acceptance criteria that can be verified
 - Performance metrics: what was estimated vs actual
 - Tool effectiveness review
 - **Test**: Generate retro report -> verify all phases covered -> verify actionable insights
+
+---
+---
+
+## Milestone: v2.0 — Event Flow Overhaul
+
+**Key concept:** Tasks and skills are THE SAME THING. A member's "skills" = "tasks they can do."
+
+---
+
+## Phase 8: UI Bug Fixes
+
+### R8.1 — KeyboardAvoidingView on All Screens
+- Every screen with text input wraps content in KeyboardAvoidingView + ScrollView
+- Keyboard must never block any button, link, or interactive element
+- `keyboardShouldPersistTaps="handled"` on all ScrollViews
+- **Test**: On each input screen, focus bottom-most input -> verify submit button visible above keyboard
+
+### R8.2 — Sign-Up Button Loading + Confirmation
+- Sign-up button shows loading spinner while request is in flight
+- Button disabled during loading (prevent double-press)
+- On success: show "Check your email to confirm" screen with link to sign in
+- **Test**: Tap sign-up -> verify spinner -> verify disabled -> on success verify confirmation screen
+
+### R8.3 — Profile Photo Picker
+- Tap avatar on profile screen opens photo picker (camera or gallery)
+- Selected photo uploaded to Supabase Storage
+- Avatar updates in real-time on profile and team directory
+- **Test**: Tap avatar -> select photo -> verify upload -> verify avatar_url updated in profile
+
+### R8.4 — Admin Auto-Promotion + Invite Flow
+- First user to register is auto-promoted to admin role (via Supabase trigger or app logic)
+- Admins can invite new users and set their role
+- If no admin exists and user registers, they become admin
+- **Test**: Fresh database -> first register -> verify role=admin -> second register -> verify role=member
+
+### R8.5 — Google Sign-In Expo Go Handling
+- Detect Expo Go environment at runtime
+- In Expo Go: hide Google Sign-In button OR show tooltip "Available in production build"
+- In production build: Google Sign-In works normally (already implemented with lazy-load)
+- **Test**: In Expo Go -> verify button hidden or shows message -> no crash
+
+---
+
+## Phase 9: Task System Rework
+
+### R9.1 — Master Task List CRUD
+- Admin screen to manage master task list (reusable across events)
+- Each master task has: name, description, category, estimated duration
+- Admin can create, edit, archive master tasks
+- Categories reuse existing SkillCategory: Audio, Visual, Lighting, Music, Setup, Technical
+- **Test**: Admin creates task "Sound Check" with 15min estimate -> edit -> archive -> verify lifecycle
+
+### R9.2 — Profile Task Capabilities
+- Profile screen has "My Tasks" section showing which master tasks the member can do
+- Members select from master task list (multi-select)
+- Each capability has a proficiency level (beginner, intermediate, expert)
+- Maps to existing `skills` table (skill_name matches master task name)
+- **Test**: Member adds "Sound Check" capability at intermediate level -> verify in skills table
+
+### R9.3 — Admin Capability Management
+- Admins can view and edit any member's task capabilities from team directory
+- Admin can add/remove capabilities and set proficiency for any member
+- **Test**: Admin adds "Camera Setup" to Member B's capabilities -> verify appears in Member B's profile
+
+### R9.4 — Capability Matching Engine
+- Given event tasks and available members, compute who can do what
+- Rank candidates by proficiency level (expert > intermediate > beginner)
+- Flag tasks that no available member can do (skill gap)
+- **Test**: Event needs "Livestream" + "Sound Check" -> 2 members with varying proficiency -> verify ranking + gap detection
+
+---
+
+## Phase 10: Event Creation + RSVP
+
+### R10.1 — Enhanced Event Creation
+- Event form adds: clock-in time (separate from start time), task selection from master list, equipment selection, notes per task
+- Clock-in time = when team should arrive (before event starts)
+- Tasks selected from master task list with optional per-event notes and time estimates
+- Equipment selection from existing inventory
+- **Test**: Create event with clock-in 30min before start, 3 tasks, 2 equipment items -> verify all stored
+
+### R10.2 — RSVP System
+- Team members see event and respond: "Attending" / "Late" + proposed arrival time / "Absent" + reason
+- RSVP stored in event_rsvps table (already exists)
+- One RSVP per user per event, can be changed
+- Event detail shows all RSVPs grouped by status
+- **Test**: Member RSVPs "Late" at 9:30am -> change to "Attending" -> verify latest RSVP shown
+
+### R10.3 — Admin Late Approval
+- Late RSVPs with proposed_time require admin approval
+- Admin sees pending late requests on event detail
+- Admin can approve or deny with one tap
+- Denied late = treated as absent for assignment purposes
+- Notification sent to member on approval/denial
+- **Test**: Member RSVPs late -> admin approves -> verify admin_approved=true -> admin denies another -> verify treated as absent
+
+### R10.4 — Event RSVP Notifications
+- Notification to all when new event is created
+- Notification to member when late request approved/denied
+- **Test**: Create event -> verify all members notified -> approve late -> verify member notified
+
+---
+
+## Phase 11: Clock-In + Smart Task Assignment
+
+### R11.1 — Enhanced Clock-In
+- Clock-in compares time against event clock_in_time
+- If clocked in late AND no approved late RSVP → marked as "unapproved late"
+- Unapproved late visually distinct from approved late in attendance list
+- **Test**: Event clock-in at 8:00 -> member clocks in 8:15 without late RSVP -> verify unapproved late flag
+
+### R11.2 — Clock-In Notifications
+- When any person clocks in, notification sent to all team members for that event
+- Notification includes: who clocked in, on-time/late status
+- **Test**: Member A clocks in -> verify Member B receives notification with name and status
+
+### R11.3 — Smart Task Assignment Engine
+- After clock-in phase, app suggests task assignments
+- Algorithm: for each event task, find clocked-in members whose capabilities include that task
+- Rank by: proficiency level (expert first), then by fewest current assignments (load balance)
+- Output: suggested assignment map (task → member(s))
+- Admin reviews and can override any suggestion
+- **Test**: 3 tasks, 4 members clocked in with varying capabilities -> verify suggestions ranked correctly
+
+### R11.4 — Multi-Person + Sequential Assignment
+- Multiple people can be assigned to ONE task (team tasks like "Stage Setup")
+- One person can be assigned to multiple tasks sequentially (do task A, then task B)
+- Task assignment UI supports add/remove assignees
+- **Test**: Assign 3 people to "Stage Setup" -> verify all 3 in task_assignments -> assign 1 person to 2 sequential tasks
+
+### R11.5 — Task Ordering (Parallel/Sequential)
+- Admin can mark tasks as parallel (can happen simultaneously) or sequential (must wait)
+- Sequential tasks have explicit depends_on relationships
+- Assignment engine respects ordering: don't suggest assigning someone to task B if task A (which they're doing) hasn't completed
+- **Test**: Mark Task A → Task B as sequential, Task C as parallel -> verify Task B blocked until A completes -> Task C available immediately
+
+---
+
+## Phase 12: Live Event Tracking + Notifications
+
+### R12.1 — Task Start/Complete Tracking
+- "Start Task" button on assigned task → records started_at, sends notification to team
+- "Complete Task" button → records completed_at, calculates actual_minutes, sends notification
+- Task time tracking: started_at → completed_at = actual_minutes
+- **Test**: Start task -> verify started_at set + notification -> complete -> verify completed_at + actual_minutes calculated
+
+### R12.2 — Next-Task Suggestion
+- When a member completes their task, app suggests their next task
+- Suggestion based on: remaining uncompleted tasks matching their capabilities, respecting ordering
+- If no suitable tasks remain: "All your tasks are done! 🎉"
+- **Test**: Member completes Task A -> has capability for Task C (not started) -> verify Task C suggested
+
+### R12.3 — Late Joiner Tracking
+- If someone clocks in late and is assigned to an already in-progress task → notification to team
+- Notification: "[Name] joined [Task] (in progress)"
+- **Test**: Task X in progress -> Member B clocks in late, assigned to Task X -> verify notification sent
+
+### R12.4 — Skill Gap Warning
+- Before/during event: if any event task has no available member with that capability → warning
+- Warning notification to admin: "No one available can do [Task]. Consider cross-training."
+- Shown on event detail screen as alert
+- **Test**: Event needs "Livestream" -> no clocked-in member has it -> verify warning fires
+
+### R12.5 — Full Notification System
+- All notification types: person clocked in, task started, task completed, assigned/reassigned, late request approved/denied, new event created, skill gap warning
+- Notifications go to ALL team members (not just admin)
+- Use existing push notification infrastructure (expo-notifications)
+- **Test**: Trigger each of the 7 notification types -> verify all team members receive them
+
+---
+
+## Phase 13: Analytics v2
+
+### R13.1 — Clock-In Punctuality Tracking
+- For each event: compare each member's clock-in time vs expected clock-in time
+- Calculate: average punctuality per member, per event, overall
+- Display: punctuality chart on analytics dashboard
+- **Test**: 5 events with varied clock-in times -> verify punctuality calculation matches expected
+
+### R13.2 — Task Duration Analytics
+- Track actual_minutes for every task completion
+- Compare against estimated_minutes from master task list
+- Display: average duration by task type, estimate accuracy percentage
+- **Test**: Complete tasks with known times -> verify average duration by type -> verify estimate accuracy
+
+### R13.3 — Who-Did-What History
+- Per-member view: which tasks they completed at which events with duration
+- Per-event view: all tasks with who did them and how long
+- Accessible from both member profile and event detail
+- **Test**: Member A completes 3 tasks across 2 events -> verify history shows all 3 with correct durations

@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: — Full Team Coordination App
-status: unknown
-last_updated: "2026-04-07T00:43:28.715Z"
+status: Executing Phase 09
+last_updated: "2026-04-07T00:51:43.970Z"
 progress:
-  total_phases: 13
-  completed_phases: 1
-  total_plans: 16
-  completed_plans: 3
+  total_phases: 7
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State — ChurchTeamManager
@@ -19,7 +19,7 @@ v2.0 — Event Flow Overhaul
 
 ## Current Phase
 
-Phase 8: UI Bug Fixes (in progress — plan 03/03 complete)
+Phase 09: Task System Rework (in progress — plan 01/02 complete)
 
 ## Status
 
@@ -90,3 +90,5 @@ v1.0 complete (7 phases + 10 Kaizen cycles, tagged). v2.0 planning in progress �
 - 2026-04-06: Phase 08 Plan 02 — expo-file-system fallback in uploadAvatar for resilience when base64 is missing
 - 2026-04-06: Phase 8 plan 03 — Use Modal+TextInput for cross-platform invite flow (Alert.prompt is iOS-only)
 - 2026-04-06: Phase 8 plan 03 — Trigger chain verified: 001 creates on_auth_user_created, 008 replaces function; no recreation needed
+- 2026-04-06: Phase 09 Plan 01 — Migration 010 extends skill_catalog with estimated_duration and is_archived; capabilityMatcher is a pure function with no Supabase dependency
+- 2026-04-06: Phase 09 Plan 01 — null skill in requiredTaskNames matches all available members (any-skill tasks handled gracefully)

@@ -1,8 +1,19 @@
 import { supabase } from './supabase';
-import type { Skill, SkillCatalogItem, Proficiency, Profile, Task, FailoverSuggestion, SinglePointOfFailure, SkillCategory } from '../types/database';
+import type { Skill, SkillCatalogItem, SkillCatalogUpdate, Proficiency, Profile, Task, FailoverSuggestion, SinglePointOfFailure, SkillCategory } from '../types/database';
 
 // Skill Catalog
 export async function getSkillCatalog(): Promise<SkillCatalogItem[]> {
+  const { data, error } = await supabase
+    .from('skill_catalog')
+    .select('*')
+    .eq('is_archived', false)
+    .order('category, name');
+
+  if (error) throw error;
+  return (data ?? []) as SkillCatalogItem[];
+}
+
+export async function getFullCatalog(): Promise<SkillCatalogItem[]> {
   const { data, error } = await supabase
     .from('skill_catalog')
     .select('*')
@@ -12,15 +23,31 @@ export async function getSkillCatalog(): Promise<SkillCatalogItem[]> {
   return (data ?? []) as SkillCatalogItem[];
 }
 
-export async function addSkillToCatalog(name: string, category: SkillCategory, description?: string): Promise<SkillCatalogItem> {
+export async function addSkillToCatalog(name: string, category: SkillCategory, description?: string, estimatedDuration?: number | null): Promise<SkillCatalogItem> {
   const { data, error } = await supabase
     .from('skill_catalog')
-    .insert({ name, category, description: description ?? null })
+    .insert({ name, category, description: description ?? null, estimated_duration: estimatedDuration ?? null })
     .select()
     .single();
 
   if (error) throw error;
   return data as SkillCatalogItem;
+}
+
+export async function updateCatalogItem(id: string, updates: SkillCatalogUpdate): Promise<SkillCatalogItem> {
+  const { data, error } = await supabase
+    .from('skill_catalog')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as SkillCatalogItem;
+}
+
+export async function archiveCatalogItem(id: string): Promise<void> {
+  await updateCatalogItem(id, { is_archived: true });
 }
 
 // Member Skills

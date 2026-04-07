@@ -357,3 +357,100 @@ $$;
 -- Migration 007: Push Token Column
 -- ============================================================
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS push_token TEXT;
+
+-- ============================================================
+-- Migration 008: First User Admin
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.on_auth_user_created()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  user_count INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO user_count FROM public.profiles;
+  INSERT INTO public.profiles (id, full_name, avatar_url, role)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
+    NEW.raw_user_meta_data->>'avatar_url',
+    CASE WHEN user_count = 0 THEN 'admin' ELSE 'member' END
+  );
+  RETURN NEW;
+END;
+$$;
+
+-- ============================================================
+-- Migration 009: RSVP and Task Assignments
+-- ============================================================
+CREATE TABLE IF NOT EXISTS event_rsvps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID REFERENCES events(id) NOT NULL,
+  user_id UUID REFERENCES profiles(id) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'attending' CHECK (status IN ('attending', 'late', 'absent')),
+  proposed_time TIMESTAMPTZ,
+  admin_approved BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(event_id, user_id)
+);
+
+ALTER TABLE event_rsvps ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Authenticated read rsvps" ON event_rsvps
+  FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Users create own rsvp" ON event_rsvps
+  FOR INSERT TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users update own rsvp" ON event_rsvps
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id);
+CREATE POLICY "Admins update any rsvp" ON event_rsvps
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'lead')));
+
+CREATE TABLE IF NOT EXISTS task_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id UUID REFERENCES tasks(id) ON DELETE CASCADE NOT NULL,
+  user_id UUID REFERENCES profiles(id) NOT NULL,
+  started_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(task_id, user_id)
+);
+
+ALTER TABLE task_assignments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Authenticated read task_assignments" ON task_assignments
+  FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Admins create task_assignments" ON task_assignments
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'lead')));
+CREATE POLICY "Assignee or admin update task_assignments" ON task_assignments
+  FOR UPDATE TO authenticated
+  USING (
+    auth.uid() = user_id
+    OR EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'lead'))
+  );
+CREATE POLICY "Admins delete task_assignments" ON task_assignments
+  FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'lead')));
+
+ALTER PUBLICATION supabase_realtime ADD TABLE event_rsvps;
+
+-- ============================================================
+-- Migration 010: Task system rework — extend skill_catalog
+-- ============================================================
+ALTER TABLE skill_catalog ADD COLUMN IF NOT EXISTS estimated_duration INTEGER;
+ALTER TABLE skill_catalog ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT false;
+
+-- Allow admins to update catalog items
+CREATE POLICY "Admins update catalog" ON skill_catalog FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));
+
+-- Allow admins to manage skills for any user (for R9.3)
+CREATE POLICY "Admins manage member skills" ON skills FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));
+CREATE POLICY "Admins delete member skills" ON skills FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));

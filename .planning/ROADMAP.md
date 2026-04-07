@@ -275,7 +275,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 09-01-PLAN.md -- Data layer: migration, types, service CRUD, capability matching engine
+- [x] 09-01-PLAN.md -- Data layer: migration, types, service CRUD, capability matching engine
 - [ ] 09-02-PLAN.md -- UI: Master Tasks screen, Profile My Tasks, admin capability management
 ---
 

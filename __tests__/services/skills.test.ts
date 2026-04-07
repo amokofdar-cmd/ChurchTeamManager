@@ -6,9 +6,9 @@ jest.mock('../../src/services/supabase', () => ({
 }));
 
 const profiles: Profile[] = [
-  { id: 'u1', full_name: 'Alice', role: 'admin', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
-  { id: 'u2', full_name: 'Bob', role: 'member', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
-  { id: 'u3', full_name: 'Charlie', role: 'member', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
+  { id: 'u1', full_name: 'Alice', role: 'admin', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
+  { id: 'u2', full_name: 'Bob', role: 'member', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
+  { id: 'u3', full_name: 'Charlie', role: 'member', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
 ];
 
 const skills: Skill[] = [
@@ -20,9 +20,9 @@ const skills: Skill[] = [
 ];
 
 const catalog: SkillCatalogItem[] = [
-  { id: 'c1', name: 'Sound Board', category: 'Audio', description: null, created_at: '' },
-  { id: 'c2', name: 'Projector', category: 'Visual', description: null, created_at: '' },
-  { id: 'c3', name: 'Livestream', category: 'Visual', description: null, created_at: '' },
+  { id: 'c1', name: 'Sound Board', category: 'Audio', description: null, estimated_duration: null, is_archived: false, created_at: '' },
+  { id: 'c2', name: 'Projector', category: 'Visual', description: null, estimated_duration: null, is_archived: false, created_at: '' },
+  { id: 'c3', name: 'Livestream', category: 'Visual', description: null, estimated_duration: null, is_archived: false, created_at: '' },
 ];
 
 describe('computeFailover', () => {

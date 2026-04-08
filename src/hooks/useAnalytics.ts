@@ -10,6 +10,18 @@ import {
   type EquipmentStats,
   type CapacityInsight,
 } from '../services/analytics';
+import {
+  computePunctualityStats,
+  computeTaskDurationStats,
+  computeWhoDidWhatByMember,
+  computeWhoDidWhatByEvent,
+} from '../services/analyticsV2';
+import type {
+  PunctualitySummary,
+  TaskDurationStats as TaskDurationStatsV2,
+  WhoDidWhatMember,
+  WhoDidWhatEvent,
+} from '../types/analyticsV2';
 import type { Event, ClockIn, Task, Profile, Equipment } from '../types/database';
 
 type DateRange = '7d' | '30d' | '90d';
@@ -30,6 +42,10 @@ export interface AnalyticsData {
   equipmentStats: EquipmentStats;
   capacityInsight: CapacityInsight;
   attendanceOverTime: { label: string; rate: number }[];
+  punctuality: PunctualitySummary;
+  taskDuration: TaskDurationStatsV2[];
+  whoDidWhatByMember: WhoDidWhatMember[];
+  whoDidWhatByEvent: WhoDidWhatEvent[];
   isLoading: boolean;
   error: string | null;
 }
@@ -41,6 +57,10 @@ export function useAnalytics(dateRange: DateRange): AnalyticsData {
     equipmentStats: { totalItems: 0, available: 0, inUse: 0, maintenance: 0, unaccounted: 0 },
     capacityInsight: { needMorePeople: false, reason: 'Loading...', evidence: '', setupTimeTrend: 'stable' },
     attendanceOverTime: [],
+    punctuality: { overallAvgMinutes: 0, memberStats: [], perEventAvg: [] },
+    taskDuration: [],
+    whoDidWhatByMember: [],
+    whoDidWhatByEvent: [],
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +99,16 @@ export function useAnalytics(dateRange: DateRange): AnalyticsData {
         const completedEvents = events.filter((e) => e.status === 'completed' || e.status === 'active');
         const attendanceOverTime = computeAttendanceOverTime(completedEvents, clockIns, profiles.length);
 
-        setData({ attendanceStats, taskStats, equipmentStats, capacityInsight, attendanceOverTime });
+        // V2 analytics computations (reuse same raw data — no new queries)
+        const punctuality = computePunctualityStats(events, clockIns, profiles);
+        const taskDuration = computeTaskDurationStats(tasks);
+        const whoDidWhatByMember = computeWhoDidWhatByMember(tasks, events, profiles);
+        const whoDidWhatByEvent = computeWhoDidWhatByEvent(tasks, events, profiles);
+
+        setData({
+          attendanceStats, taskStats, equipmentStats, capacityInsight, attendanceOverTime,
+          punctuality, taskDuration, whoDidWhatByMember, whoDidWhatByEvent,
+        });
       } catch (err) {
         if (!cancelled) setError((err as Error).message);
       } finally {

@@ -362,9 +362,9 @@ Plans:
 **Plans:** 3/3 plans complete
 
 Plans:
-- [ ] 12-01-PLAN.md — Task lifecycle service (start/complete) + next-task suggestion algorithm
-- [ ] 12-02-PLAN.md — Consolidated team notification service (all 7 types + offline queue)
-- [ ] 12-03-PLAN.md — UI wiring: Start/Complete buttons, suggestion banner, late joiner, skill gap alert
+- [x] 12-01-PLAN.md — Task lifecycle service (start/complete) + next-task suggestion algorithm
+- [x] 12-02-PLAN.md — Consolidated team notification service (all 7 types + offline queue)
+- [x] 12-03-PLAN.md — UI wiring: Start/Complete buttons, suggestion banner, late joiner, skill gap alert
 
 **Dependencies**: Phase 11 (task assignments exist, ordering defined)
 
@@ -407,5 +407,5 @@ Plans:
 | 9 | Task System Rework | R9.1-R9.4 | Unified task/skill model, master task list |
 | 10 | Event Creation + RSVP | Complete    | 2026-04-08 |
 | 11 | 3/3 | Complete    | 2026-04-08 |
-| 12 | Live Event Tracking | R12.1-R12.5 | Real-time tracking, notifications, next-task |
+| 12 | 3/3 | Complete    | 2026-04-08 |
 | 13 | Analytics v2 | R13.1-R13.3 | Performance data collection + basic stats |

@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: — Full Team Coordination App
-status: Executing Phase 10
-last_updated: "2026-04-07T19:47:07.191Z"
+status: Executing Phase 10 (plan 03/03 complete)
+last_updated: "2026-04-08T06:23:00Z"
 progress:
   total_phases: 7
   completed_phases: 0
@@ -94,3 +94,8 @@ v1.0 complete (7 phases + 10 Kaizen cycles, tagged). v2.0 planning in progress �
 - 2026-04-06: Phase 09 Plan 01 — null skill in requiredTaskNames matches all available members (any-skill tasks handled gracefully)
 - 2026-04-07: Phase 09 Plan 02 — Tasks tab added after Events; TaskCapabilityPicker uses addSkillForMember for all users (self and admin-editing-others); category filter chips with horizontal ScrollView
 - 2026-04-07: Phase 09 Plan 02 — Stopped at checkpoint:human-verify (Task 3) — Tasks 1+2 committed (9d7c7ef, a63ea35)
+- 2026-04-08: Phase 10 Plan 02 — Used Map<string,{notes}> for selectedTasks to support per-task notes alongside selection state in event creation form
+- 2026-04-08: Phase 10 Plan 02 — getEquipment() filters retired items server-side; added client-side filter for defense in depth
+- 2026-04-08: Phase 10 Plan 03 — notifyLateApproval/notifyLateDenial are fire-and-forget so UI never blocks on notification errors
+- 2026-04-08: Phase 10 Plan 03 — Deny lateness = updateRsvpStatus to 'absent' (reuses existing function, avoids separate DB column)
+- 2026-04-08: Phase 10 Plan 03 — RSVP form inline in card (consistent with existing task add UX pattern)

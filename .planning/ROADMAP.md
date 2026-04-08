@@ -389,11 +389,11 @@ Plans:
 - [ ] Analytics dashboard shows v2 metrics
 - [ ] Tests cover data collection and stat calculations
 
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 13-01-PLAN.md — TDD: v2 analytics types + computation functions (punctuality, duration, who-did-what)
-- [ ] 13-02-PLAN.md — Hook extension + dashboard UI with charts and history sections
+- [x] 13-01-PLAN.md — TDD: v2 analytics types + computation functions (punctuality, duration, who-did-what)
+- [x] 13-02-PLAN.md — Hook extension + dashboard UI with charts and history sections
 
 **Dependencies**: Phase 12 (task start/complete times recorded)
 
@@ -408,4 +408,45 @@ Plans:
 | 10 | Event Creation + RSVP | Complete    | 2026-04-08 |
 | 11 | 3/3 | Complete    | 2026-04-08 |
 | 12 | 3/3 | Complete    | 2026-04-08 |
-| 13 | Analytics v2 | R13.1-R13.3 | Performance data collection + basic stats |
+| 13 | 2/2 | Complete    | 2026-04-08 |
+
+---
+---
+
+## Milestone: v2.1 — User Feedback from Physical Device Testing
+
+### Phase 14: User Feedback Fixes
+**Goal**: Address all feedback from physical device testing — home screen redesign, event creation UX, task permission/proficiency model, inventory photos+handoff, mandatory selfie clock-in, team invite flow, analytics access control, and notification improvements.
+
+**Requirements**: R14.1, R14.2, R14.3, R14.4, R14.5, R14.6, R14.7, R14.8
+
+**Deliverables**:
+- Home screen redesign: live command center during active events (clock-in feed, task status, notifications), upcoming events view when no active event
+- Event creation form: scrollable date/time pickers (not text input), empty task/equipment lists (admin adds per event), clean header
+- Task permissions: both admin AND members can create master tasks, only admin creates events. Three proficiency levels: Can Do / Can Help / Can't Do. Auto-assignment prioritizes Can Do first.
+- Inventory photos + handoff: equipment photo upload, current holder field, handoff initiation by either party, My Equipment filter, transfer history
+- Clock-in with mandatory selfie: no selfie = no clock-in, selfie in live feed, late clock-ins visually distinct
+- Team invite flow: email invite, pending/accepted status in directory
+- Analytics access control: admin sees all data with person filter, members see only own data
+- Notification improvements: selfie in clock-in notification, all 8 notification types working
+
+**Success Criteria**:
+- [ ] Home screen shows live command center during active event with clock-in feed
+- [ ] Home screen shows upcoming events when no event active
+- [ ] Event creation uses scrollable date/time pickers, empty task/equipment lists
+- [ ] Members can create master tasks, admin-only for events
+- [ ] Three proficiency levels (Can Do / Can Help / Can't Do) functional
+- [ ] Equipment photos upload and display, handoff flow works both directions
+- [ ] Clock-in requires selfie, selfie appears in live feed
+- [ ] Team invite via email works with pending/accepted status
+- [ ] Members see only own analytics, admin sees all with person filter
+- [ ] All notification types fire correctly
+- [ ] Tests pass after all changes
+
+**Dependencies**: v2.0 complete (phases 8-13)
+
+**Constraints**:
+- Do NOT run npx expo install --fix
+- Do NOT use top-level imports for expo-auth-session
+- Run tests after changes
+- Commit after each fix

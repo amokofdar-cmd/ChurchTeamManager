@@ -483,3 +483,56 @@ All requirements are testable. Each has acceptance criteria that can be verified
 - Per-event view: all tasks with who did them and how long
 - Accessible from both member profile and event detail
 - **Test**: Member A completes 3 tasks across 2 events -> verify history shows all 3 with correct durations
+
+---
+
+## Phase 14: User Feedback Fixes (v2.1)
+
+### R14.1 — Home Screen Redesign
+- When event is active: live command center with clock-in feed (selfie + name + time), task progress (in-progress/completed/remaining), notification stream. Prominent "Clock In" button if user hasn't clocked in.
+- When no event active: upcoming events list, quick stats, recent activity.
+- **Test**: Create active event -> clock in users -> verify feed shows selfies and task status. Verify upcoming view when no active event.
+
+### R14.2 — Event Creation Form Fixes
+- Date/time fields use scrollable pickers (not text input)
+- Tasks list starts empty, admin adds from master task list per event
+- Equipment list starts empty, admin adds from inventory per event
+- Clean visual header
+- **Test**: Create event -> verify date picker is scrollable -> verify task/equipment lists start empty -> add tasks from master list.
+
+### R14.3 — Task Permissions + Proficiency Model
+- Both admin AND members can create tasks in master task list. Only admin creates events.
+- Three proficiency levels per person per task: "Can Do" (primary), "Can Help" (assist), "Can't Do" (never assigned)
+- Admin can assign/change any member's proficiency. Members set their own.
+- Auto-assignment prioritizes "Can Do" first, then "Can Help" for reassignment.
+- **Test**: Member creates master task -> verify succeeds. Member tries to create event -> verify blocked. Set proficiency levels -> verify auto-assignment order.
+
+### R14.4 — Inventory Photos + Handoff
+- Equipment photo upload via camera or gallery to Supabase Storage
+- Every item tracks current holder
+- Handoff: either person initiates, logs transfer with timestamp
+- "My Equipment" filter for members
+- Transfer history per item
+- **Test**: Upload photo -> verify stored. Initiate handoff -> verify holder changes + history entry. Filter My Equipment -> verify only held items shown.
+
+### R14.5 — Clock-In with Mandatory Selfie
+- No selfie = no clock-in (enforced)
+- Selfie stored in Supabase Storage with timestamp
+- Selfie + name + time appears in home screen live feed during active event
+- Late clock-ins visually marked differently in feed
+- **Test**: Attempt clock-in without selfie -> verify blocked. Clock in with selfie -> verify appears in feed. Late clock-in -> verify visual distinction.
+
+### R14.6 — Team Invite Flow
+- Admin enters email -> invite sent -> new user signs up with that email -> auto-added to team
+- Show pending/accepted status in team directory
+- **Test**: Admin invites email -> verify pending status shown. User signs up with invited email -> verify auto-joined with accepted status.
+
+### R14.7 — Analytics Access Control
+- Admin: sees all members' data, can filter by person, sees team-wide aggregates
+- Regular member: sees only their own analytics
+- Person-filter dropdown visible only to admin
+- **Test**: Log in as member -> verify only own data shown. Log in as admin -> verify all data + person filter dropdown.
+
+### R14.8 — Notification Improvements
+- All 8 notification types: event created, person clocked in (with selfie reference), task started, task completed, assigned/reassigned, late request approved/denied, skill gap warning
+- **Test**: Trigger each notification type -> verify fires correctly with correct content.

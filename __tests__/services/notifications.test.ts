@@ -3,6 +3,9 @@ import {
   scheduleEventReminder,
   notifyTaskAssignment,
   notifyClockInReminder,
+  notifyNewEvent,
+  notifyLateApproval,
+  notifyLateDenial,
   cancelNotification,
   cancelAllNotifications,
   configureNotificationHandler,
@@ -133,6 +136,63 @@ describe('Notification Service', () => {
           content: expect.objectContaining({
             title: 'Clock In Reminder',
           }),
+        })
+      );
+    });
+  });
+
+  describe('notifyNewEvent', () => {
+    it('sends immediate notification for new event', async () => {
+      mockScheduleNotificationAsync.mockResolvedValue('notif-new-1');
+
+      const id = await notifyNewEvent('evt-1', 'Sunday Service', '2026-04-13T09:00:00Z');
+
+      expect(id).toBe('notif-new-1');
+      expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: expect.objectContaining({
+            title: 'New Event Created',
+            data: { eventId: 'evt-1', type: 'new_event' },
+          }),
+          trigger: null,
+        })
+      );
+    });
+  });
+
+  describe('notifyLateApproval', () => {
+    it('sends notification when late arrival is approved', async () => {
+      mockScheduleNotificationAsync.mockResolvedValue('notif-late-1');
+
+      const id = await notifyLateApproval('evt-1', 'Sunday Service');
+
+      expect(id).toBe('notif-late-1');
+      expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: expect.objectContaining({
+            title: 'Late Arrival Approved',
+            data: { eventId: 'evt-1', type: 'late_approved' },
+          }),
+          trigger: null,
+        })
+      );
+    });
+  });
+
+  describe('notifyLateDenial', () => {
+    it('sends notification when late arrival is denied', async () => {
+      mockScheduleNotificationAsync.mockResolvedValue('notif-deny-1');
+
+      const id = await notifyLateDenial('evt-1', 'Sunday Service');
+
+      expect(id).toBe('notif-deny-1');
+      expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: expect.objectContaining({
+            title: 'Late Arrival Denied',
+            data: { eventId: 'evt-1', type: 'late_denied' },
+          }),
+          trigger: null,
         })
       );
     });

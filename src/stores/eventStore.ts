@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Event, EventInsert, ClockIn, Task, TaskInsert, TaskUpdate, EventTaskInsert, EventEquipmentInsert } from '../types/database';
 import * as eventService from '../services/events';
 import { supabase } from '../services/supabase';
-import { scheduleEventReminder, notifyTaskAssignment } from '../services/notifications';
+import { scheduleEventReminder, notifyTaskAssignment, notifyNewEvent } from '../services/notifications';
 
 interface EventState {
   events: Event[];
@@ -84,6 +84,9 @@ export const useEventStore = create<EventState>()((set, get) => ({
     try {
       const result = await eventService.createEnhancedEvent(event, eventTasks, eventEquipment);
       set((s) => ({ events: [result.event, ...s.events], isLoading: false }));
+
+      // Notify team about new event (fire-and-forget)
+      notifyNewEvent(result.event.id, result.event.title, result.event.starts_at).catch(() => {});
 
       // Auto-schedule reminders (fire-and-forget)
       const startsAt = new Date(result.event.starts_at);

@@ -5,6 +5,7 @@ jest.mock('../../src/services/events', () => ({
   getEvents: jest.fn(),
   getEventById: jest.fn(),
   createEvent: jest.fn(),
+  createEnhancedEvent: jest.fn(),
   updateEventStatus: jest.fn(),
   getClockIns: jest.fn(),
   clockIn: jest.fn(),
@@ -23,6 +24,7 @@ jest.mock('../../src/services/supabase', () => ({
 jest.mock('../../src/services/notifications', () => ({
   scheduleEventReminder: jest.fn().mockResolvedValue('notif-1'),
   notifyTaskAssignment: jest.fn().mockResolvedValue('notif-2'),
+  notifyNewEvent: jest.fn().mockResolvedValue('notif-3'),
 }));
 
 const eventService = jest.requireMock('../../src/services/events');
@@ -32,11 +34,13 @@ const mockEvents: Event[] = [
   {
     id: 'e1', title: 'Sunday Service', description: null, event_type: 'service',
     template_id: null, starts_at: '2026-04-06T09:00:00Z', ends_at: null,
+    clock_in_time: null,
     status: 'upcoming', created_by: 'u1', created_at: '', updated_at: '',
   },
   {
     id: 'e2', title: 'Wednesday Meeting', description: null, event_type: 'meeting',
     template_id: null, starts_at: '2026-04-09T19:00:00Z', ends_at: null,
+    clock_in_time: null,
     status: 'active', created_by: 'u1', created_at: '', updated_at: '',
   },
 ];
@@ -194,6 +198,26 @@ describe('EventStore', () => {
     expect(notificationService.notifyTaskAssignment).toHaveBeenCalledWith(
       't4', 'Notify Task', 'Sunday Service'
     );
+  });
+
+  it('createEnhancedEvent adds event to state and fires notifyNewEvent', async () => {
+    const newEvent = { ...mockEvents[0], id: 'e4', title: 'Enhanced Event', clock_in_time: '2026-04-13T08:30:00Z' };
+    eventService.createEnhancedEvent.mockResolvedValue({
+      event: newEvent,
+      tasks: [],
+      equipment: [],
+    });
+
+    const result = await useEventStore.getState().createEnhancedEvent(
+      { title: 'Enhanced Event', event_type: 'service', starts_at: '2026-04-13T09:00:00Z', clock_in_time: '2026-04-13T08:30:00Z', created_by: 'u1' },
+      [{ task_name: 'Setup', catalog_task_id: 'cat-1' }],
+      [{ equipment_id: 'eq-1' }]
+    );
+
+    expect(result.id).toBe('e4');
+    expect(useEventStore.getState().events).toHaveLength(1);
+    expect(notificationService.notifyNewEvent).toHaveBeenCalledWith('e4', 'Enhanced Event', '2026-04-13T09:00:00Z');
+    expect(notificationService.scheduleEventReminder).toHaveBeenCalledTimes(2);
   });
 
   it('createTask does NOT notify when task has no assignee', async () => {

@@ -29,5 +29,8 @@
     "context7_before_library_code": true
   },
   "created_at": "2026-04-01",
-  "updated_at": "2026-04-01"
+  "updated_at": "2026-04-01",
+  "workflow": {
+    "_auto_chain_active": false
+  }
 }

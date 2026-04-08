@@ -403,11 +403,7 @@ Plans:
 
 | # | Phase | Requirements | Key Deliverable |
 |---|-------|-------------|-----------------|
-<<<<<<< HEAD
-| 8 | 1/3 | In Progress|  |
-=======
-| 8 | 0/3 | Planned    |  |
->>>>>>> worktree-agent-ab88b0c6
+| 8 | UI Bug Fixes | R8.1-R8.5 | KAV fixes, photo picker, admin flow |
 | 9 | Task System Rework | R9.1-R9.4 | Unified task/skill model, master task list |
 | 10 | Event Creation + RSVP | R10.1-R10.4 | Enhanced events, RSVP with admin approval |
 | 11 | Clock-In + Smart Assignment | R11.1-R11.5 | Smart assignment engine, multi-person, ordering |

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,7 +14,13 @@ import { usePhotoCapture } from '../../src/hooks/usePhotoCapture';
 import { uploadClockInSelfie } from '../../src/services/storage';
 import { getRsvpsForEvent, submitRsvp, approveLateness, updateRsvpStatus, subscribeToRsvps } from '../../src/services/rsvp';
 import { notifyLateApproval, notifyLateDenial } from '../../src/services/notifications';
-import type { Task, ClockIn, EventRsvp, RsvpStatus } from '../../src/types/database';
+import { startTask, completeTaskWithTracking } from '../../src/services/liveTaskTracking';
+import { suggestNextTask } from '../../src/services/nextTaskSuggestion';
+import { notifyTaskStarted, notifyTaskCompleted, notifyLateJoiner, notifySkillGap, notifyClockIn } from '../../src/services/teamNotifications';
+import { detectSkillGaps, SkillGap } from '../../src/services/skillGapDetection';
+import { getMemberSkills, getAllSkills } from '../../src/services/skills';
+import { getAssignmentsForEvent } from '../../src/services/taskAssignments';
+import type { Task, ClockIn, EventRsvp, RsvpStatus, Skill, TaskAssignment } from '../../src/types/database';
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,6 +48,15 @@ export default function EventDetailScreen() {
   const [proposedTime, setProposedTime] = useState('');
   const [rsvpLoading, setRsvpLoading] = useState(false);
 
+  // Live tracking state
+  const [suggestedTask, setSuggestedTask] = useState<Task | null>(null);
+  const [showSuggestion, setShowSuggestion] = useState(false);
+  const [skillGaps, setSkillGaps] = useState<SkillGap[]>([]);
+  const [memberSkills, setMemberSkills] = useState<Skill[]>([]);
+  const [allSkillsData, setAllSkillsData] = useState<Skill[]>([]);
+  const [assignments, setAssignments] = useState<TaskAssignment[]>([]);
+  const notifiedGapTaskIds = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (!id) return;
     fetchEventById(id);
@@ -53,6 +68,13 @@ export default function EventDetailScreen() {
       const mine = data.find((r) => r.user_id === profile?.id);
       if (mine) setMyRsvp(mine);
     }).catch(() => {});
+
+    // Load skills and assignments for live tracking
+    if (profile?.id) {
+      getMemberSkills(profile.id).then(setMemberSkills).catch(() => {});
+    }
+    getAllSkills().then(setAllSkillsData).catch(() => {});
+    getAssignmentsForEvent(id).then(setAssignments).catch(() => {});
 
     const clockInChannel = subscribeToClockIns(id, addRealtimeClockIn);
     const taskChannel = subscribeToTasks(id, updateRealtimeTask);
@@ -71,6 +93,24 @@ export default function EventDetailScreen() {
     };
   }, [id]);
 
+  // Skill gap detection
+  useEffect(() => {
+    if (selectedEvent?.status !== 'active') return;
+    if (tasks.length === 0 || allSkillsData.length === 0) return;
+
+    const clockedInIds = clockIns.map((c) => c.user_id);
+    const gaps = detectSkillGaps(tasks, clockedInIds, allSkillsData);
+    setSkillGaps(gaps);
+
+    // Notify once per gap task
+    for (const gap of gaps) {
+      if (!notifiedGapTaskIds.current.has(gap.task.id)) {
+        notifiedGapTaskIds.current.add(gap.task.id);
+        notifySkillGap(gap.task.title, selectedEvent.title).catch(() => {});
+      }
+    }
+  }, [tasks, clockIns, allSkillsData, selectedEvent?.status, selectedEvent?.title]);
+
   const isClocked = clockIns.some((c) => c.user_id === profile?.id);
 
   const handleClockIn = () => {
@@ -79,13 +119,28 @@ export default function EventDetailScreen() {
   };
 
   const handleSelfieAccept = async (uri: string, base64: string) => {
-    if (!profile || !id) return;
+    if (!profile || !id || !selectedEvent) return;
     setIsUploading(true);
     try {
       const selfieUrl = await uploadClockInSelfie(id, profile.id, base64);
       await clockIn(id, profile.id, selfieUrl, profile.full_name);
       setShowCamera(false);
       clearPhoto();
+
+      // Late joiner detection + clock-in notification
+      const eventStart = new Date(selectedEvent.starts_at);
+      const now = new Date();
+      const isLate = now > eventStart;
+      notifyClockIn(profile.full_name, selectedEvent.title, isLate).catch(() => {});
+
+      if (isLate) {
+        const myInProgressTasks = tasks.filter(
+          (t) => t.status === 'in_progress' && t.assigned_to === profile.id
+        );
+        for (const t of myInProgressTasks) {
+          notifyLateJoiner(profile.full_name, t.title).catch(() => {});
+        }
+      }
     } catch {
       Alert.alert('Error', 'Failed to clock in. Please try again.');
     } finally {
@@ -98,8 +153,19 @@ export default function EventDetailScreen() {
     clearPhoto();
   };
 
+  const handleStartTask = async (task: Task) => {
+    if (!profile || !id) return;
+    try {
+      await startTask(task.id, profile.id);
+      notifyTaskStarted(profile.full_name, task.title, selectedEvent?.title ?? '').catch(() => {});
+      fetchTasks(id);
+    } catch {
+      Alert.alert('Error', 'Failed to start task');
+    }
+  };
+
   const handleCompleteTask = (task: Task) => {
-    if (!profile) return;
+    if (!profile || !id) return;
     const onBehalf = task.assigned_to !== profile.id;
     if (onBehalf && !isAdminOrLead) return;
 
@@ -112,7 +178,28 @@ export default function EventDetailScreen() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Complete',
-          onPress: () => completeTask(task.id, profile.id, onBehalf),
+          onPress: async () => {
+            try {
+              const result = await completeTaskWithTracking(task.id, profile.id);
+              notifyTaskCompleted(profile.full_name, task.title, result.actualMinutes, selectedEvent?.title ?? '').catch(() => {});
+              fetchTasks(id);
+
+              // Next-task suggestion
+              const updatedTasks = tasks.map((t) =>
+                t.id === task.id ? { ...t, status: 'completed' as const } : t
+              );
+              const nextTask = suggestNextTask(updatedTasks, memberSkills, profile.id, assignments);
+              if (nextTask) {
+                setSuggestedTask(nextTask);
+                setShowSuggestion(true);
+              } else {
+                setSuggestedTask(null);
+                setShowSuggestion(true);
+              }
+            } catch {
+              Alert.alert('Error', 'Failed to complete task');
+            }
+          },
         },
       ]
     );
@@ -220,6 +307,27 @@ export default function EventDetailScreen() {
             <Button title="Complete Event" variant="secondary" onPress={() => updateEventStatus(selectedEvent.id, 'completed')} />
           ) : null}
         </View>
+
+        {/* Next-Task Suggestion Banner */}
+        {showSuggestion ? (
+          <View className="bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-4 mb-4 border border-indigo-200 dark:border-indigo-700">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1">
+                {suggestedTask ? (
+                  <>
+                    <Text className="text-sm text-indigo-600 dark:text-indigo-300 font-medium">Next suggested task:</Text>
+                    <Text className="text-base font-semibold text-indigo-900 dark:text-indigo-100 mt-1">{suggestedTask.title}</Text>
+                  </>
+                ) : (
+                  <Text className="text-base font-semibold text-indigo-900 dark:text-indigo-100">All your tasks are done!</Text>
+                )}
+              </View>
+              <Pressable onPress={() => setShowSuggestion(false)} className="min-w-[44px] min-h-[44px] items-center justify-center">
+                <Ionicons name="close" size={20} color="#6366F1" />
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
 
         {/* Clock-In Section */}
         <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
@@ -425,6 +533,21 @@ export default function EventDetailScreen() {
           </Pressable>
         ) : null}
 
+        {/* Skill Gap Warning */}
+        {skillGaps.length > 0 ? (
+          <View className="bg-amber-50 dark:bg-amber-900/20 rounded-xl p-4 mb-4 border border-amber-200 dark:border-amber-700">
+            <View className="flex-row items-center mb-2">
+              <Ionicons name="warning" size={20} color="#F59E0B" />
+              <Text className="text-base font-semibold text-amber-800 dark:text-amber-200 ml-2">Skill Gap Warning</Text>
+            </View>
+            {skillGaps.map((gap) => (
+              <Text key={gap.task.id} className="text-sm text-amber-700 dark:text-amber-300 ml-7">
+                No one available can do &quot;{gap.task.title}&quot; ({gap.requiredSkill}). Consider cross-training.
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
         {/* Tasks Section */}
         <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
           <View className="flex-row items-center justify-between mb-3">
@@ -454,12 +577,18 @@ export default function EventDetailScreen() {
               <TaskRow
                 key={task.id}
                 task={task}
-                canComplete={
-                  task.status !== 'completed' &&
+                canStart={
+                  task.status === 'pending' &&
                   (task.assigned_to === profile?.id || isAdminOrLead)
                 }
+                canComplete={
+                  task.status === 'in_progress' &&
+                  (task.assigned_to === profile?.id || isAdminOrLead)
+                }
+                onStart={() => handleStartTask(task)}
                 onComplete={() => handleCompleteTask(task)}
                 isOnBehalf={task.assigned_to !== profile?.id}
+                isActive={selectedEvent?.status === 'active'}
               />
             ))
           )}
@@ -571,42 +700,79 @@ function RsvpGroup({
   );
 }
 
-function TaskRow({ task, canComplete, onComplete, isOnBehalf }: {
+function TaskRow({ task, canStart, canComplete, onStart, onComplete, isOnBehalf, isActive }: {
   task: Task;
+  canStart: boolean;
   canComplete: boolean;
+  onStart: () => void;
   onComplete: () => void;
   isOnBehalf: boolean;
+  isActive: boolean;
 }) {
   const isCompleted = task.status === 'completed';
+  const isInProgress = task.status === 'in_progress';
   return (
-    <Pressable
-      className={`flex-row items-center p-3 rounded-lg mb-2 ${
-        isCompleted ? 'bg-green-50 dark:bg-green-900/20' : 'bg-gray-50 dark:bg-gray-700/50'
+    <View
+      className={`p-3 rounded-lg mb-2 ${
+        isCompleted
+          ? 'bg-green-50 dark:bg-green-900/20'
+          : isInProgress
+          ? 'bg-blue-50 dark:bg-blue-900/20'
+          : 'bg-gray-50 dark:bg-gray-700/50'
       }`}
-      onPress={canComplete ? onComplete : undefined}
-      disabled={!canComplete}
       accessibilityLabel={`${task.title}, ${task.status}`}
     >
-      <View className="mr-3">
-        {isCompleted ? (
-          <Ionicons name="checkmark-circle" size={24} color="#10B981" />
-        ) : (
-          <Ionicons name="ellipse-outline" size={24} color="#9CA3AF" />
-        )}
-      </View>
-      <View className="flex-1">
-        <Text className={`text-base ${isCompleted ? 'text-gray-500 dark:text-gray-400 line-through' : 'text-gray-900 dark:text-white'}`}>
-          {task.title}
-        </Text>
-        {task.assigned_user ? (
-          <Text className="text-xs text-gray-400 dark:text-gray-500">
-            Assigned to {task.assigned_user.full_name}
+      <View className="flex-row items-center">
+        <View className="mr-3">
+          {isCompleted ? (
+            <Ionicons name="checkmark-circle" size={24} color="#10B981" />
+          ) : isInProgress ? (
+            <Ionicons name="play-circle" size={24} color="#3B82F6" />
+          ) : (
+            <Ionicons name="ellipse-outline" size={24} color="#9CA3AF" />
+          )}
+        </View>
+        <View className="flex-1">
+          <Text className={`text-base ${isCompleted ? 'text-gray-500 dark:text-gray-400 line-through' : 'text-gray-900 dark:text-white'}`}>
+            {task.title}
           </Text>
-        ) : null}
-        {isCompleted && task.completed_on_behalf ? (
-          <Text className="text-xs text-amber-500">Completed on behalf</Text>
-        ) : null}
+          {task.assigned_user ? (
+            <Text className="text-xs text-gray-400 dark:text-gray-500">
+              Assigned to {task.assigned_user.full_name}
+            </Text>
+          ) : null}
+          {isInProgress && task.started_at ? (
+            <Text className="text-xs text-blue-500 dark:text-blue-400">
+              Started at {new Date(task.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </Text>
+          ) : null}
+          {isCompleted && task.actual_minutes != null ? (
+            <Text className="text-xs text-green-600 dark:text-green-400">
+              Completed in {task.actual_minutes} min
+            </Text>
+          ) : null}
+          {isCompleted && task.completed_on_behalf ? (
+            <Text className="text-xs text-amber-500">Completed on behalf</Text>
+          ) : null}
+        </View>
       </View>
-    </Pressable>
+      {/* Action buttons */}
+      {isActive && canStart ? (
+        <Pressable
+          onPress={onStart}
+          className="mt-2 ml-9 bg-indigo-600 rounded-lg min-w-[44px] min-h-[44px] items-center justify-center px-4"
+        >
+          <Text className="text-white font-medium text-sm">Start Task</Text>
+        </Pressable>
+      ) : null}
+      {isActive && canComplete ? (
+        <Pressable
+          onPress={onComplete}
+          className="mt-2 ml-9 bg-green-600 rounded-lg min-w-[44px] min-h-[44px] items-center justify-center px-4"
+        >
+          <Text className="text-white font-medium text-sm">Complete Task</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }

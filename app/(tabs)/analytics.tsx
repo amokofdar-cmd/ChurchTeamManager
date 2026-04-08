@@ -20,6 +20,9 @@ export default function AnalyticsScreen() {
     equipmentStats,
     capacityInsight,
     attendanceOverTime,
+    punctuality,
+    taskDuration,
+    whoDidWhatByMember,
     isLoading,
   } = useAnalytics(dateRange);
 
@@ -297,6 +300,153 @@ export default function AnalyticsScreen() {
           ) : (
             <Text className="text-gray-500 dark:text-gray-400">
               Attendance data will populate as events are completed and members clock in.
+            </Text>
+          )}
+        </View>
+
+        {/* V2: Punctuality Summary Card */}
+        <View className="flex-row gap-3 mb-4">
+          <MetricCard
+            title="Punctuality"
+            value={`${punctuality.overallAvgMinutes > 0 ? '+' : ''}${Math.round(punctuality.overallAvgMinutes)} min`}
+            subtitle={punctuality.overallAvgMinutes <= 0 ? 'Avg early' : 'Avg late'}
+            icon="time"
+            color={punctuality.overallAvgMinutes <= 5 ? '#10B981' : '#F59E0B'}
+          />
+        </View>
+
+        {/* V2: Clock-In Punctuality by Member - Bar Chart */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="time" size={20} color="#4F46E5" />
+            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
+              Clock-In Punctuality by Member
+            </Text>
+          </View>
+          {isLoading ? (
+            <Text className="text-gray-500 dark:text-gray-400">Loading chart data...</Text>
+          ) : punctuality.memberStats.length > 0 ? (
+            <BarChart
+              data={{
+                labels: punctuality.memberStats.slice(0, 6).map((s) => s.memberName.substring(0, 8)),
+                datasets: [{
+                  data: punctuality.memberStats.slice(0, 6).map((s) => Math.round(s.avgDiffMinutes)),
+                }],
+              }}
+              width={screenWidth - 32}
+              height={200}
+              chartConfig={{
+                ...chartConfig,
+                color: (opacity = 1) =>
+                  isDark
+                    ? `rgba(129, 140, 248, ${opacity})`
+                    : `rgba(79, 70, 229, ${opacity})`,
+              }}
+              style={{ borderRadius: 12 }}
+              yAxisSuffix=" min"
+              yAxisLabel=""
+            />
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Punctuality data will appear as events are completed with clock-ins.
+            </Text>
+          )}
+        </View>
+
+        {/* V2: Task Duration by Type - Bar Chart */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="timer" size={20} color="#10B981" />
+            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
+              Task Duration by Type
+            </Text>
+          </View>
+          {isLoading ? (
+            <Text className="text-gray-500 dark:text-gray-400">Loading chart data...</Text>
+          ) : taskDuration.length > 0 ? (
+            <View>
+              <BarChart
+                data={{
+                  labels: taskDuration.slice(0, 6).map((s) => s.taskType.substring(0, 8)),
+                  datasets: [{
+                    data: taskDuration.slice(0, 6).map((s) => Math.round(s.avgActualMinutes)),
+                  }],
+                }}
+                width={screenWidth - 32}
+                height={200}
+                chartConfig={{
+                  ...chartConfig,
+                  color: (opacity = 1) =>
+                    isDark
+                      ? `rgba(52, 211, 153, ${opacity})`
+                      : `rgba(16, 185, 129, ${opacity})`,
+                }}
+                style={{ borderRadius: 12 }}
+                yAxisSuffix=" min"
+                yAxisLabel=""
+              />
+              <View className="mt-3">
+                <Text className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Estimate Accuracy
+                </Text>
+                {taskDuration.map((stat) => (
+                  <View key={stat.taskType} className="flex-row justify-between py-1 border-b border-gray-100 dark:border-gray-700">
+                    <Text className="text-sm text-gray-600 dark:text-gray-400">{stat.taskType}</Text>
+                    <Text className="text-sm font-medium text-gray-900 dark:text-white">
+                      {stat.estimateAccuracyPct}% accuracy ({stat.sampleCount} tasks)
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Task duration data will populate as tasks are started and completed.
+            </Text>
+          )}
+        </View>
+
+        {/* V2: Who Did What - Per-Member History */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="people" size={20} color="#8B5CF6" />
+            <Text className="text-lg font-semibold text-gray-900 dark:text-white ml-2">
+              Who Did What
+            </Text>
+          </View>
+          {isLoading ? (
+            <Text className="text-gray-500 dark:text-gray-400">Loading task history...</Text>
+          ) : whoDidWhatByMember.filter((m) => m.totalTasks > 0).length > 0 ? (
+            whoDidWhatByMember
+              .filter((m) => m.totalTasks > 0)
+              .map((member) => (
+                <View key={member.memberId} className="mb-4">
+                  <View className="flex-row items-center justify-between mb-1">
+                    <Text className="text-base font-semibold text-gray-900 dark:text-white">
+                      {member.memberName}
+                    </Text>
+                    <Text className="text-xs text-gray-500 dark:text-gray-400">
+                      {member.totalTasks} tasks | {member.totalMinutes} min
+                    </Text>
+                  </View>
+                  {member.tasks.slice(0, 5).map((task) => (
+                    <View key={task.taskId} className="ml-3 py-1 border-b border-gray-100 dark:border-gray-700">
+                      <Text className="text-sm text-gray-800 dark:text-gray-200">{task.taskTitle}</Text>
+                      <Text className="text-xs text-gray-400 dark:text-gray-500">
+                        {task.eventTitle} | {task.durationMinutes != null ? `${task.durationMinutes} min` : 'N/A'}
+                      </Text>
+                    </View>
+                  ))}
+                  {member.tasks.length > 5 ? (
+                    <Text className="text-xs text-gray-400 dark:text-gray-500 ml-3 mt-1">
+                      +{member.tasks.length - 5} more tasks
+                    </Text>
+                  ) : null}
+                </View>
+              ))
+          ) : (
+            <Text className="text-gray-500 dark:text-gray-400">
+              Task assignment history will populate as events are completed.
             </Text>
           )}
         </View>

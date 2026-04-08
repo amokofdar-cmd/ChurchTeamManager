@@ -359,7 +359,7 @@ Plans:
 - [ ] All 7 notification types implemented and fire correctly
 - [ ] Tests cover task lifecycle, notifications, next-task suggestion
 
-**Plans:** 3 plans
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] 12-01-PLAN.md — Task lifecycle service (start/complete) + next-task suggestion algorithm
@@ -406,6 +406,6 @@ Plans:
 | 8 | UI Bug Fixes | R8.1-R8.5 | KAV fixes, photo picker, admin flow |
 | 9 | Task System Rework | R9.1-R9.4 | Unified task/skill model, master task list |
 | 10 | Event Creation + RSVP | Complete    | 2026-04-08 |
-| 11 | Clock-In + Smart Assignment | R11.1-R11.5 | Smart assignment engine, multi-person, ordering |
+| 11 | 3/3 | Complete    | 2026-04-08 |
 | 12 | Live Event Tracking | R12.1-R12.5 | Real-time tracking, notifications, next-task |
 | 13 | Analytics v2 | R13.1-R13.3 | Performance data collection + basic stats |

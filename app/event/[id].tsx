@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, Image, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,9 @@ import { Input } from '../../src/components/Input';
 import { SelfieCamera } from '../../src/components/SelfieCamera';
 import { usePhotoCapture } from '../../src/hooks/usePhotoCapture';
 import { uploadClockInSelfie } from '../../src/services/storage';
-import type { Task, ClockIn } from '../../src/types/database';
+import { getRsvpsForEvent, submitRsvp, approveLateness, updateRsvpStatus, subscribeToRsvps } from '../../src/services/rsvp';
+import { notifyLateApproval, notifyLateDenial } from '../../src/services/notifications';
+import type { Task, ClockIn, EventRsvp, RsvpStatus } from '../../src/types/database';
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,18 +33,40 @@ export default function EventDetailScreen() {
   const [isUploading, setIsUploading] = useState(false);
   const { photo, isCapturing, takeSelfie, pickFromGallery, clearPhoto } = usePhotoCapture();
 
+  // RSVP state
+  const [rsvps, setRsvps] = useState<EventRsvp[]>([]);
+  const [myRsvp, setMyRsvp] = useState<EventRsvp | null>(null);
+  const [showRsvpForm, setShowRsvpForm] = useState(false);
+  const [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>('attending');
+  const [proposedTime, setProposedTime] = useState('');
+  const [rsvpLoading, setRsvpLoading] = useState(false);
+
   useEffect(() => {
     if (!id) return;
     fetchEventById(id);
     fetchClockIns(id);
     fetchTasks(id);
 
+    getRsvpsForEvent(id).then((data) => {
+      setRsvps(data);
+      const mine = data.find((r) => r.user_id === profile?.id);
+      if (mine) setMyRsvp(mine);
+    }).catch(() => {});
+
     const clockInChannel = subscribeToClockIns(id, addRealtimeClockIn);
     const taskChannel = subscribeToTasks(id, updateRealtimeTask);
+    const rsvpChannel = subscribeToRsvps(id, (rsvp) => {
+      setRsvps((prev) => {
+        const idx = prev.findIndex((r) => r.id === rsvp.id);
+        return idx >= 0 ? prev.map((r) => r.id === rsvp.id ? rsvp : r) : [...prev, rsvp];
+      });
+      if (rsvp.user_id === profile?.id) setMyRsvp(rsvp);
+    });
 
     return () => {
       supabase.removeChannel(clockInChannel);
       supabase.removeChannel(taskChannel);
+      supabase.removeChannel(rsvpChannel);
     };
   }, [id]);
 
@@ -104,6 +128,56 @@ export default function EventDetailScreen() {
     }
   };
 
+  const handleRsvpSubmit = async () => {
+    if (!profile || !id || !selectedEvent) return;
+    setRsvpLoading(true);
+    try {
+      const rsvp = await submitRsvp({
+        event_id: id,
+        user_id: profile.id,
+        status: rsvpStatus,
+        proposed_time:
+          rsvpStatus === 'late' && proposedTime
+            ? new Date(`${new Date(selectedEvent.starts_at).toISOString().split('T')[0]}T${proposedTime}`).toISOString()
+            : null,
+      });
+      setMyRsvp(rsvp);
+      setRsvps((prev) => {
+        const idx = prev.findIndex((r) => r.id === rsvp.id);
+        return idx >= 0 ? prev.map((r) => r.id === rsvp.id ? rsvp : r) : [...prev, rsvp];
+      });
+      setShowRsvpForm(false);
+    } catch {
+      Alert.alert('Error', 'Failed to submit RSVP');
+    } finally {
+      setRsvpLoading(false);
+    }
+  };
+
+  const handleApproveLateness = async (rsvpId: string) => {
+    try {
+      const updated = await approveLateness(rsvpId);
+      setRsvps((prev) => prev.map((r) => r.id === rsvpId ? updated : r));
+      if (selectedEvent) {
+        notifyLateApproval(selectedEvent.id, selectedEvent.title).catch(() => {});
+      }
+    } catch {
+      Alert.alert('Error', 'Failed to approve');
+    }
+  };
+
+  const handleDenyLateness = async (rsvpId: string) => {
+    try {
+      const updated = await updateRsvpStatus(rsvpId, 'absent');
+      setRsvps((prev) => prev.map((r) => r.id === rsvpId ? updated : r));
+      if (selectedEvent) {
+        notifyLateDenial(selectedEvent.id, selectedEvent.title).catch(() => {});
+      }
+    } catch {
+      Alert.alert('Error', 'Failed to deny');
+    }
+  };
+
   if (isLoading || !selectedEvent) {
     return (
       <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900 items-center justify-center">
@@ -114,6 +188,7 @@ export default function EventDetailScreen() {
 
   const date = new Date(selectedEvent.starts_at);
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
+  const pendingLateRsvps = rsvps.filter((r) => r.status === 'late' && !r.admin_approved);
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
@@ -129,6 +204,11 @@ export default function EventDetailScreen() {
           {' at '}
           {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </Text>
+        {selectedEvent.clock_in_time ? (
+          <Text className="text-sm text-primary-600 dark:text-primary-400 mt-1">
+            Team arrival: {new Date(selectedEvent.clock_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </Text>
+        ) : null}
 
         {/* Status + Actions */}
         <View className="flex-row items-center gap-3 mt-4 mb-6">
@@ -174,6 +254,150 @@ export default function EventDetailScreen() {
               ))}
             </View>
           )}
+        </View>
+
+        {/* Admin: Pending Late Requests */}
+        {isAdminOrLead && pendingLateRsvps.length > 0 ? (
+          <View className="bg-amber-50 dark:bg-amber-900/20 rounded-xl p-4 mb-4">
+            <Text className="text-lg font-semibold text-amber-800 dark:text-amber-200 mb-3">
+              Pending Late Requests ({pendingLateRsvps.length})
+            </Text>
+            {pendingLateRsvps.map((rsvp) => (
+              <View key={rsvp.id} className="flex-row items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg mb-2">
+                <View className="flex-1 mr-2">
+                  <Text className="text-base text-gray-900 dark:text-white">{rsvp.user?.full_name ?? 'Unknown'}</Text>
+                  {rsvp.proposed_time ? (
+                    <Text className="text-sm text-gray-500 dark:text-gray-400">
+                      Arriving: {new Date(rsvp.proposed_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                  ) : null}
+                </View>
+                <View className="flex-row gap-2">
+                  <Pressable
+                    onPress={() => handleApproveLateness(rsvp.id)}
+                    className="bg-green-500 px-4 py-2 rounded-lg min-w-[44px] min-h-[44px] items-center justify-center"
+                  >
+                    <Text className="text-white font-medium">Approve</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleDenyLateness(rsvp.id)}
+                    className="bg-red-500 px-4 py-2 rounded-lg min-w-[44px] min-h-[44px] items-center justify-center"
+                  >
+                    <Text className="text-white font-medium">Deny</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* RSVP Section */}
+        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-3">RSVP</Text>
+
+          {/* Current user's RSVP status */}
+          {myRsvp && !showRsvpForm ? (
+            <View className="flex-row items-center mb-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+              <Ionicons
+                name={myRsvp.status === 'attending' ? 'checkmark-circle' : myRsvp.status === 'late' ? 'time' : 'close-circle'}
+                size={20}
+                color={myRsvp.status === 'attending' ? '#10B981' : myRsvp.status === 'late' ? '#F59E0B' : '#EF4444'}
+              />
+              <Text className="ml-2 text-base text-gray-900 dark:text-white capitalize">{myRsvp.status}</Text>
+              {myRsvp.status === 'late' && myRsvp.proposed_time ? (
+                <Text className="ml-2 text-sm text-gray-500 dark:text-gray-400">
+                  ({new Date(myRsvp.proposed_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                </Text>
+              ) : null}
+              {myRsvp.status === 'late' ? (
+                <View
+                  className="ml-2 px-2 py-1 rounded-full"
+                  style={{ backgroundColor: myRsvp.admin_approved ? '#D1FAE5' : '#FEF3C7' }}
+                >
+                  <Text className="text-xs" style={{ color: myRsvp.admin_approved ? '#065F46' : '#92400E' }}>
+                    {myRsvp.admin_approved ? 'Approved' : 'Pending'}
+                  </Text>
+                </View>
+              ) : null}
+              <Pressable
+                className="ml-auto min-w-[44px] min-h-[44px] items-center justify-center"
+                onPress={() => {
+                  setRsvpStatus(myRsvp.status);
+                  setProposedTime('');
+                  setShowRsvpForm(true);
+                }}
+              >
+                <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-medium">Change</Text>
+              </Pressable>
+            </View>
+          ) : !showRsvpForm ? (
+            <Button title="Respond to Event" onPress={() => setShowRsvpForm(true)} />
+          ) : null}
+
+          {/* RSVP Form */}
+          {showRsvpForm ? (
+            <View className="mb-4">
+              <Text className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Your response:</Text>
+              <View className="flex-row gap-2 mb-3">
+                <Pressable
+                  onPress={() => setRsvpStatus('attending')}
+                  className={`flex-1 min-h-[44px] rounded-lg items-center justify-center ${rsvpStatus === 'attending' ? 'bg-green-500' : 'bg-gray-100 dark:bg-gray-700'}`}
+                >
+                  <Text className={`font-medium text-sm ${rsvpStatus === 'attending' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                    Attending
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setRsvpStatus('late')}
+                  className={`flex-1 min-h-[44px] rounded-lg items-center justify-center ${rsvpStatus === 'late' ? 'bg-amber-500' : 'bg-gray-100 dark:bg-gray-700'}`}
+                >
+                  <Text className={`font-medium text-sm ${rsvpStatus === 'late' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                    Late
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setRsvpStatus('absent')}
+                  className={`flex-1 min-h-[44px] rounded-lg items-center justify-center ${rsvpStatus === 'absent' ? 'bg-red-500' : 'bg-gray-100 dark:bg-gray-700'}`}
+                >
+                  <Text className={`font-medium text-sm ${rsvpStatus === 'absent' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                    Absent
+                  </Text>
+                </Pressable>
+              </View>
+              {rsvpStatus === 'late' ? (
+                <View className="mb-3">
+                  <Text className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estimated arrival time (HH:MM):</Text>
+                  <TextInput
+                    className="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-3 text-base text-gray-900 dark:text-white"
+                    value={proposedTime}
+                    onChangeText={setProposedTime}
+                    placeholder="e.g. 09:30"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                  />
+                </View>
+              ) : null}
+              <View className="flex-row gap-2">
+                <Pressable
+                  onPress={() => setShowRsvpForm(false)}
+                  className="flex-1 min-h-[44px] rounded-lg items-center justify-center bg-gray-100 dark:bg-gray-700"
+                >
+                  <Text className="text-gray-700 dark:text-gray-300 font-medium">Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleRsvpSubmit}
+                  disabled={rsvpLoading}
+                  className="flex-1 min-h-[44px] rounded-lg items-center justify-center bg-indigo-600"
+                >
+                  <Text className="text-white font-medium">{rsvpLoading ? 'Submitting...' : 'Submit'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
+          {/* All RSVPs grouped by status */}
+          <RsvpList rsvps={rsvps} />
         </View>
 
         {/* Tasks Section */}
@@ -232,6 +456,93 @@ export default function EventDetailScreen() {
         />
       ) : null}
     </SafeAreaView>
+  );
+}
+
+function RsvpList({ rsvps }: { rsvps: EventRsvp[] }) {
+  const attending = rsvps.filter((r) => r.status === 'attending');
+  const late = rsvps.filter((r) => r.status === 'late');
+  const absent = rsvps.filter((r) => r.status === 'absent');
+
+  if (rsvps.length === 0) {
+    return (
+      <Text className="text-gray-500 dark:text-gray-400 text-sm mt-2">No responses yet. Be the first to RSVP!</Text>
+    );
+  }
+
+  return (
+    <View className="mt-3 gap-3">
+      <RsvpGroup
+        label="Attending"
+        color="#10B981"
+        iconName="checkmark-circle"
+        rsvps={attending}
+      />
+      <RsvpGroup
+        label="Late"
+        color="#F59E0B"
+        iconName="time"
+        rsvps={late}
+        showTime
+      />
+      <RsvpGroup
+        label="Absent"
+        color="#EF4444"
+        iconName="close-circle"
+        rsvps={absent}
+      />
+    </View>
+  );
+}
+
+function RsvpGroup({
+  label,
+  color,
+  iconName,
+  rsvps,
+  showTime,
+}: {
+  label: string;
+  color: string;
+  iconName: 'checkmark-circle' | 'time' | 'close-circle';
+  rsvps: EventRsvp[];
+  showTime?: boolean;
+}) {
+  return (
+    <View>
+      <View className="flex-row items-center gap-1 mb-1">
+        <Ionicons name={iconName} size={16} color={color} />
+        <Text className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          {label} ({rsvps.length})
+        </Text>
+      </View>
+      {rsvps.length === 0 ? (
+        <Text className="text-xs text-gray-400 dark:text-gray-500 ml-5">No responses</Text>
+      ) : (
+        <View className="flex-row flex-wrap gap-2 ml-5">
+          {rsvps.map((rsvp) => (
+            <View key={rsvp.id} className="flex-row items-center gap-1">
+              <View className="w-7 h-7 rounded-full bg-gray-100 dark:bg-gray-700 items-center justify-center">
+                <Text className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                  {(rsvp.user?.full_name ?? '?').charAt(0)}
+                </Text>
+              </View>
+              <View>
+                <Text className="text-sm text-gray-800 dark:text-gray-200">
+                  {rsvp.user?.full_name ?? 'Unknown'}
+                </Text>
+                {showTime && rsvp.proposed_time ? (
+                  <Text className="text-xs text-amber-600 dark:text-amber-400">
+                    {new Date(rsvp.proposed_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {rsvp.admin_approved ? ' · Approved' : ' · Pending'}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
 

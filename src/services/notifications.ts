@@ -203,6 +203,37 @@ export async function notifyLateDenial(
 }
 
 /**
+ * Sends an immediate local notification when a team member clocks in.
+ */
+export async function notifyClockIn(
+  eventId: string,
+  memberName: string,
+  lateStatus: import('../types/database').LateStatus,
+): Promise<string> {
+  try {
+    const statusText =
+      lateStatus === 'on_time'
+        ? 'on time'
+        : lateStatus === 'approved_late'
+          ? 'late - approved'
+          : 'late - unapproved';
+
+    const identifier = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Team Member Clocked In',
+        body: `${memberName} has clocked in (${statusText})`,
+        data: { eventId, type: 'clock_in', lateStatus },
+        sound: true,
+      },
+      trigger: null,
+    });
+    return identifier;
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Cancels a scheduled notification by its identifier.
  */
 export async function cancelNotification(identifier: string): Promise<void> {

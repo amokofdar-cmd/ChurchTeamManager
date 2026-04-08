@@ -51,14 +51,14 @@ const mockTasks: Task[] = [
     assigned_to: 'u2', completed_by: null, completed_on_behalf: false,
     status: 'pending', proof_photo_url: null, depends_on: [],
     sort_order: 0, required_skill: null, estimated_minutes: 15,
-    actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+    actual_minutes: null, execution_mode: 'parallel', started_at: null, completed_at: null, created_at: '',
   },
   {
     id: 't2', event_id: 'e1', title: 'Sound check', description: null,
     assigned_to: 'u3', completed_by: null, completed_on_behalf: false,
     status: 'pending', proof_photo_url: null, depends_on: ['t1'],
     sort_order: 1, required_skill: 'sound', estimated_minutes: 10,
-    actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+    actual_minutes: null, execution_mode: 'parallel', started_at: null, completed_at: null, created_at: '',
   },
 ];
 
@@ -101,7 +101,7 @@ describe('EventStore', () => {
 
   it('fetchClockIns loads clock-ins', async () => {
     const mockClockIns: ClockIn[] = [
-      { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', clocked_in_at: '' },
+      { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '' },
     ];
     eventService.getClockIns.mockResolvedValue(mockClockIns);
 
@@ -110,7 +110,7 @@ describe('EventStore', () => {
   });
 
   it('clockIn adds new clock-in to state', async () => {
-    const newClockIn: ClockIn = { id: 'c2', event_id: 'e1', user_id: 'u2', selfie_url: 'url2', clocked_in_at: '' };
+    const newClockIn: ClockIn = { id: 'c2', event_id: 'e1', user_id: 'u2', selfie_url: 'url2', late_status: 'on_time', clocked_in_at: '' };
     eventService.clockIn.mockResolvedValue(newClockIn);
 
     await useEventStore.getState().clockIn('e1', 'u2', 'url2');
@@ -118,7 +118,7 @@ describe('EventStore', () => {
   });
 
   it('addRealtimeClockIn avoids duplicates', () => {
-    const clockIn: ClockIn = { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', clocked_in_at: '' };
+    const clockIn: ClockIn = { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '' };
     useEventStore.setState({ clockIns: [clockIn] });
 
     useEventStore.getState().addRealtimeClockIn(clockIn);

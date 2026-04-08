@@ -6,7 +6,7 @@ const makeTask = (overrides: Partial<Task>): Task => ({
   assigned_to: null, completed_by: null, completed_on_behalf: false,
   status: 'pending', proof_photo_url: null, depends_on: [],
   sort_order: 0, required_skill: null, estimated_minutes: null,
-  actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+  actual_minutes: null, execution_mode: 'parallel', started_at: null, completed_at: null, created_at: '',
   ...overrides,
 });
 

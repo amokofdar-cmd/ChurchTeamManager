@@ -32,14 +32,14 @@ describe('computeFailover', () => {
       assigned_to: 'u1', completed_by: null, completed_on_behalf: false,
       status: 'pending', proof_photo_url: null, depends_on: [],
       sort_order: 0, required_skill: 'Sound Board', estimated_minutes: null,
-      actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+      actual_minutes: null, execution_mode: 'parallel', started_at: null, completed_at: null, created_at: '',
     },
     {
       id: 't2', event_id: 'e1', title: 'Run projector', description: null,
       assigned_to: 'u3', completed_by: null, completed_on_behalf: false,
       status: 'pending', proof_photo_url: null, depends_on: [],
       sort_order: 1, required_skill: 'Projector', estimated_minutes: null,
-      actual_minutes: null, started_at: null, completed_at: null, created_at: '',
+      actual_minutes: null, execution_mode: 'parallel', started_at: null, completed_at: null, created_at: '',
     },
   ];
 

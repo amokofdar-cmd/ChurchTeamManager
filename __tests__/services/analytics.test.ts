@@ -14,11 +14,11 @@ const events: Event[] = [
 ];
 
 const clockIns: ClockIn[] = [
-  { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', clocked_in_at: '2026-03-01T08:50:00Z' },
-  { id: 'c2', event_id: 'e1', user_id: 'u2', selfie_url: 'url', clocked_in_at: '2026-03-01T09:05:00Z' }, // late
-  { id: 'c3', event_id: 'e2', user_id: 'u1', selfie_url: 'url', clocked_in_at: '2026-03-08T08:55:00Z' },
-  { id: 'c4', event_id: 'e3', user_id: 'u1', selfie_url: 'url', clocked_in_at: '2026-03-15T08:45:00Z' },
-  { id: 'c5', event_id: 'e3', user_id: 'u2', selfie_url: 'url', clocked_in_at: '2026-03-15T08:50:00Z' },
+  { id: 'c1', event_id: 'e1', user_id: 'u1', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '2026-03-01T08:50:00Z' },
+  { id: 'c2', event_id: 'e1', user_id: 'u2', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '2026-03-01T09:05:00Z' }, // late
+  { id: 'c3', event_id: 'e2', user_id: 'u1', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '2026-03-08T08:55:00Z' },
+  { id: 'c4', event_id: 'e3', user_id: 'u1', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '2026-03-15T08:45:00Z' },
+  { id: 'c5', event_id: 'e3', user_id: 'u2', selfie_url: 'url', late_status: 'on_time', clocked_in_at: '2026-03-15T08:50:00Z' },
 ];
 
 describe('computeAttendanceStats', () => {
@@ -48,9 +48,9 @@ describe('computeAttendanceStats', () => {
 
 describe('computeTaskStats', () => {
   const tasks: Task[] = [
-    { id: 't1', event_id: 'e1', title: 'Sound check', description: null, assigned_to: 'u1', completed_by: 'u1', completed_on_behalf: false, status: 'completed', proof_photo_url: null, depends_on: [], sort_order: 0, required_skill: 'Sound Board', estimated_minutes: 15, actual_minutes: 12, started_at: null, completed_at: '2026-03-01T09:12:00Z', created_at: '' },
-    { id: 't2', event_id: 'e1', title: 'Sound check 2', description: null, assigned_to: 'u1', completed_by: 'u1', completed_on_behalf: false, status: 'completed', proof_photo_url: null, depends_on: [], sort_order: 1, required_skill: 'Sound Board', estimated_minutes: 15, actual_minutes: 18, started_at: null, completed_at: '2026-03-01T09:18:00Z', created_at: '' },
-    { id: 't3', event_id: 'e1', title: 'Set chairs', description: null, assigned_to: 'u2', completed_by: null, completed_on_behalf: false, status: 'pending', proof_photo_url: null, depends_on: [], sort_order: 2, required_skill: null, estimated_minutes: 20, actual_minutes: null, started_at: null, completed_at: null, created_at: '' },
+    { id: 't1', event_id: 'e1', title: 'Sound check', description: null, assigned_to: 'u1', completed_by: 'u1', completed_on_behalf: false, status: 'completed', proof_photo_url: null, depends_on: [], sort_order: 0, required_skill: 'Sound Board', estimated_minutes: 15, actual_minutes: 12, execution_mode: 'parallel', started_at: null, completed_at: '2026-03-01T09:12:00Z', created_at: '' },
+    { id: 't2', event_id: 'e1', title: 'Sound check 2', description: null, assigned_to: 'u1', completed_by: 'u1', completed_on_behalf: false, status: 'completed', proof_photo_url: null, depends_on: [], sort_order: 1, required_skill: 'Sound Board', estimated_minutes: 15, actual_minutes: 18, execution_mode: 'parallel', started_at: null, completed_at: '2026-03-01T09:18:00Z', created_at: '' },
+    { id: 't3', event_id: 'e1', title: 'Set chairs', description: null, assigned_to: 'u2', completed_by: null, completed_on_behalf: false, status: 'pending', proof_photo_url: null, depends_on: [], sort_order: 2, required_skill: null, estimated_minutes: 20, actual_minutes: null, execution_mode: 'parallel', started_at: null, completed_at: null, created_at: '' },
   ];
 
   it('calculates average completion time by task type', () => {

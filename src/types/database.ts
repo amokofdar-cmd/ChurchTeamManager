@@ -1,4 +1,6 @@
 export type Role = 'admin' | 'lead' | 'member';
+export type LateStatus = 'on_time' | 'approved_late' | 'unapproved_late';
+export type ExecutionMode = 'parallel' | 'sequential';
 
 export interface Profile {
   id: string;
@@ -137,6 +139,7 @@ export interface ClockIn {
   event_id: string;
   user_id: string;
   selfie_url: string;
+  late_status: LateStatus;
   clocked_in_at: string;
   user?: Profile;
 }
@@ -160,6 +163,7 @@ export interface Task {
   required_skill: string | null;
   estimated_minutes: number | null;
   actual_minutes: number | null;
+  execution_mode: ExecutionMode;
   started_at: string | null;
   completed_at: string | null;
   created_at: string;
@@ -174,6 +178,7 @@ export interface TaskInsert {
   estimated_minutes?: number | null;
   sort_order?: number;
   depends_on?: string[];
+  execution_mode?: ExecutionMode;
 }
 
 export interface TaskUpdate {
@@ -182,9 +187,12 @@ export interface TaskUpdate {
   completed_by?: string | null;
   completed_on_behalf?: boolean;
   proof_photo_url?: string | null;
+  depends_on?: string[];
+  execution_mode?: ExecutionMode;
   started_at?: string | null;
   completed_at?: string | null;
   actual_minutes?: number | null;
+  execution_mode?: ExecutionMode;
 }
 
 // Skills

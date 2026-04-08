@@ -4,7 +4,7 @@ import type { Task } from '../../src/types/database';
 const baseMock: Omit<Task, 'id' | 'title' | 'status' | 'depends_on' | 'sort_order'> = {
   event_id: 'e1', description: null, assigned_to: null, completed_by: null,
   completed_on_behalf: false, proof_photo_url: null, required_skill: null,
-  estimated_minutes: null, actual_minutes: null, started_at: null,
+  estimated_minutes: null, actual_minutes: null, execution_mode: 'parallel' as const, started_at: null,
   completed_at: null, created_at: '',
 };
 

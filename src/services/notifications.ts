@@ -129,6 +129,80 @@ export async function notifyClockInReminder(
 }
 
 /**
+ * Sends an immediate local notification when a new event is created.
+ */
+export async function notifyNewEvent(
+  eventId: string,
+  eventTitle: string,
+  startsAt: string
+): Promise<string> {
+  try {
+    const date = new Date(startsAt);
+    const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const identifier = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'New Event Created',
+        body: `"${eventTitle}" on ${dateStr} at ${timeStr}. Tap to RSVP.`,
+        data: { eventId, type: 'new_event' },
+        sound: true,
+      },
+      trigger: null,
+    });
+    return identifier;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Sends an immediate notification when admin approves a late RSVP.
+ */
+export async function notifyLateApproval(
+  eventId: string,
+  eventTitle: string
+): Promise<string> {
+  try {
+    const identifier = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Late Arrival Approved',
+        body: `Your late arrival for "${eventTitle}" has been approved.`,
+        data: { eventId, type: 'late_approved' },
+        sound: true,
+      },
+      trigger: null,
+    });
+    return identifier;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Sends an immediate notification when admin denies a late RSVP.
+ */
+export async function notifyLateDenial(
+  eventId: string,
+  eventTitle: string
+): Promise<string> {
+  try {
+    const identifier = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Late Arrival Denied',
+        body: `Your late arrival for "${eventTitle}" was not approved. Please try to arrive on time or update your RSVP.`,
+        data: { eventId, type: 'late_denied' },
+        sound: true,
+      },
+      trigger: null,
+    });
+    return identifier;
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Cancels a scheduled notification by its identifier.
  */
 export async function cancelNotification(identifier: string): Promise<void> {

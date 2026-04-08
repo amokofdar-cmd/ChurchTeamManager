@@ -192,7 +192,6 @@ export interface TaskUpdate {
   started_at?: string | null;
   completed_at?: string | null;
   actual_minutes?: number | null;
-  execution_mode?: ExecutionMode;
 }
 
 // Skills

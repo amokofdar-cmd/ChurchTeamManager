@@ -15,9 +15,9 @@ jest.mock('../../src/services/supabase', () => ({
 const profileService = jest.requireMock('../../src/services/profiles');
 
 const mockMembers: Profile[] = [
-  { id: '1', full_name: 'Alice Admin', role: 'admin', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
-  { id: '2', full_name: 'Bob Lead', role: 'lead', is_active: true, avatar_url: null, phone: '555-0001', created_at: '', updated_at: '' },
-  { id: '3', full_name: 'Charlie Member', role: 'member', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
+  { id: '1', full_name: 'Alice Admin', role: 'admin', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
+  { id: '2', full_name: 'Bob Lead', role: 'lead', is_active: true, avatar_url: null, phone: '555-0001', push_token: null, created_at: '', updated_at: '' },
+  { id: '3', full_name: 'Charlie Member', role: 'member', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
 ];
 
 describe('TeamStore', () => {

@@ -2,15 +2,15 @@ import { computeAttendanceStats, computeTaskStats, computeEquipmentStats, comput
 import type { Event, ClockIn, Task, Profile, Equipment } from '../../src/types/database';
 
 const profiles: Profile[] = [
-  { id: 'u1', full_name: 'Alice', role: 'admin', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
-  { id: 'u2', full_name: 'Bob', role: 'member', is_active: true, avatar_url: null, phone: null, created_at: '', updated_at: '' },
+  { id: 'u1', full_name: 'Alice', role: 'admin', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
+  { id: 'u2', full_name: 'Bob', role: 'member', is_active: true, avatar_url: null, phone: null, push_token: null, created_at: '', updated_at: '' },
 ];
 
 const events: Event[] = [
-  { id: 'e1', title: 'Service 1', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-01T09:00:00Z', ends_at: null, status: 'completed', created_by: 'u1', created_at: '', updated_at: '' },
-  { id: 'e2', title: 'Service 2', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-08T09:00:00Z', ends_at: null, status: 'completed', created_by: 'u1', created_at: '', updated_at: '' },
-  { id: 'e3', title: 'Service 3', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-15T09:00:00Z', ends_at: null, status: 'completed', created_by: 'u1', created_at: '', updated_at: '' },
-  { id: 'e4', title: 'Service 4', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-22T09:00:00Z', ends_at: null, status: 'upcoming', created_by: 'u1', created_at: '', updated_at: '' },
+  { id: 'e1', title: 'Service 1', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-01T09:00:00Z', ends_at: null, clock_in_time: null, status: 'completed', created_by: 'u1', created_at: '', updated_at: '' },
+  { id: 'e2', title: 'Service 2', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-08T09:00:00Z', ends_at: null, clock_in_time: null, status: 'completed', created_by: 'u1', created_at: '', updated_at: '' },
+  { id: 'e3', title: 'Service 3', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-15T09:00:00Z', ends_at: null, clock_in_time: null, status: 'completed', created_by: 'u1', created_at: '', updated_at: '' },
+  { id: 'e4', title: 'Service 4', description: null, event_type: 'service', template_id: null, starts_at: '2026-03-22T09:00:00Z', ends_at: null, clock_in_time: null, status: 'upcoming', created_by: 'u1', created_at: '', updated_at: '' },
 ];
 
 const clockIns: ClockIn[] = [

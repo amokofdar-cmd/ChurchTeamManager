@@ -31,11 +31,12 @@ export function useNotifications(): void {
       registerForPushNotifications()
         .then(async (token) => {
           if (token) {
-            await supabase
+            const { error } = await supabase
               .from('profiles')
               .update({ push_token: token, updated_at: new Date().toISOString() })
-              .eq('id', profile.id)
-              .catch(() => {});
+              .eq('id', profile.id);
+            // Silently ignore update failures — non-critical
+            if (error) console.warn('Failed to save push token:', error.message);
           }
         })
         .catch(() => {
@@ -70,14 +71,10 @@ export function useNotifications(): void {
 
     return () => {
       try {
-        if (notificationListener.current && typeof Notifications.removeNotificationSubscription === 'function') {
-          Notifications.removeNotificationSubscription(notificationListener.current);
-        }
+        notificationListener.current?.remove();
       } catch {}
       try {
-        if (responseListener.current && typeof Notifications.removeNotificationSubscription === 'function') {
-          Notifications.removeNotificationSubscription(responseListener.current);
-        }
+        responseListener.current?.remove();
       } catch {}
     };
   }, [profile?.id, router, notificationPrefs]);

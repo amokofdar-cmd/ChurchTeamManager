@@ -84,8 +84,8 @@ export function TaskCapabilityPicker({ userId, editable }: TaskCapabilityPickerP
       try {
         await addSkillForMember(userId, item.name, 'beginner');
         await fetchMemberSkills(userId);
-      } catch {
-        // silently ignore
+      } catch (err) {
+        console.warn('Skill operation failed:', (err as Error).message);
       } finally {
         setSaving(null);
       }
@@ -100,8 +100,8 @@ export function TaskCapabilityPicker({ userId, editable }: TaskCapabilityPickerP
       try {
         await removeSkillForMember(skill.id);
         await fetchMemberSkills(userId);
-      } catch {
-        // silently ignore
+      } catch (err) {
+        console.warn('Skill operation failed:', (err as Error).message);
       } finally {
         setSaving(null);
       }
@@ -116,8 +116,8 @@ export function TaskCapabilityPicker({ userId, editable }: TaskCapabilityPickerP
       try {
         await updateProficiency(skill.id, proficiency);
         await fetchMemberSkills(userId);
-      } catch {
-        // silently ignore
+      } catch (err) {
+        console.warn('Skill operation failed:', (err as Error).message);
       } finally {
         setSaving(null);
       }

@@ -188,7 +188,7 @@ export default function EventDetailScreen() {
               const updatedTasks = tasks.map((t) =>
                 t.id === task.id ? { ...t, status: 'completed' as const } : t
               );
-              const nextTask = suggestNextTask(updatedTasks, memberSkills, profile.id, assignments);
+              const nextTask = suggestNextTask(updatedTasks, memberSkills, profile.id);
               if (nextTask) {
                 setSuggestedTask(nextTask);
                 setShowSuggestion(true);

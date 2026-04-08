@@ -1,4 +1,4 @@
-import type { Task, Skill, TaskAssignment, Proficiency } from '../types/database';
+import type { Task, Skill, Proficiency } from '../types/database';
 
 const proficiencyRank: Record<Proficiency, number> = {
   beginner: 1,
@@ -20,7 +20,6 @@ export function suggestNextTask(
   allTasks: Task[],
   memberSkills: Skill[],
   memberId: string,
-  assignments: TaskAssignment[]
 ): Task | null {
   // Build a set of completed task IDs for dependency checks
   const completedTaskIds = new Set(

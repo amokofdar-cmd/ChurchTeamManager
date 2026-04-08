@@ -1,5 +1,5 @@
 import { suggestNextTask } from '../../src/services/nextTaskSuggestion';
-import type { Task, Skill, TaskAssignment } from '../../src/types/database';
+import type { Task, Skill } from '../../src/types/database';
 
 const makeTask = (overrides: Partial<Task> = {}): Task => ({
   id: 't1',
@@ -35,16 +35,6 @@ const makeSkill = (overrides: Partial<Skill> = {}): Skill => ({
   ...overrides,
 });
 
-const makeAssignment = (overrides: Partial<TaskAssignment> = {}): TaskAssignment => ({
-  id: 'a1',
-  task_id: 't1',
-  user_id: 'u1',
-  started_at: null,
-  completed_at: null,
-  created_at: '',
-  ...overrides,
-});
-
 describe('suggestNextTask', () => {
   const memberId = 'u1';
 
@@ -58,7 +48,7 @@ describe('suggestNextTask', () => {
       makeSkill({ skill_name: 'Lighting', proficiency: 'expert' }),
     ];
 
-    const result = suggestNextTask(tasks, skills, memberId, []);
+    const result = suggestNextTask(tasks, skills, memberId);
 
     // Lighting has expert proficiency (rank 3) vs Audio beginner (rank 1)
     expect(result?.id).toBe('t2');
@@ -70,7 +60,7 @@ describe('suggestNextTask', () => {
       makeTask({ id: 't2', depends_on: ['t1'], status: 'pending', sort_order: 1 }),
     ];
 
-    const result = suggestNextTask(tasks, [], memberId, []);
+    const result = suggestNextTask(tasks, [], memberId);
 
     // t2 depends on t1 which is not completed, so only t1 is eligible
     expect(result?.id).toBe('t1');
@@ -83,7 +73,7 @@ describe('suggestNextTask', () => {
       makeTask({ id: 't3', status: 'pending', sort_order: 2 }),
     ];
 
-    const result = suggestNextTask(tasks, [], memberId, []);
+    const result = suggestNextTask(tasks, [], memberId);
 
     expect(result?.id).toBe('t3');
   });
@@ -97,7 +87,7 @@ describe('suggestNextTask', () => {
       makeSkill({ skill_name: 'Audio', proficiency: 'intermediate' }),
     ];
 
-    const result = suggestNextTask(tasks, skills, memberId, []);
+    const result = suggestNextTask(tasks, skills, memberId);
 
     // t1 requires Video Editing which the member doesn't have
     expect(result?.id).toBe('t2');
@@ -109,7 +99,7 @@ describe('suggestNextTask', () => {
       makeTask({ id: 't2', status: 'completed' }),
     ];
 
-    const result = suggestNextTask(tasks, [], memberId, []);
+    const result = suggestNextTask(tasks, [], memberId);
 
     expect(result).toBeNull();
   });
@@ -122,7 +112,7 @@ describe('suggestNextTask', () => {
     // Member has no skills at all
     const skills: Skill[] = [];
 
-    const result = suggestNextTask(tasks, skills, memberId, []);
+    const result = suggestNextTask(tasks, skills, memberId);
 
     // t1 requires a skill the member doesn't have, t2 has no requirement
     expect(result?.id).toBe('t2');
@@ -138,7 +128,7 @@ describe('suggestNextTask', () => {
       makeSkill({ skill_name: 'Audio', proficiency: 'expert' }),
     ];
 
-    const result = suggestNextTask(tasks, skills, memberId, []);
+    const result = suggestNextTask(tasks, skills, memberId);
 
     // All have same proficiency match (expert), so sort_order wins: t2 (2) < t1 (5) < t3 (8)
     expect(result?.id).toBe('t2');

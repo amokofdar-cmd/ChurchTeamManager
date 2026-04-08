@@ -73,7 +73,7 @@ export async function uploadAvatar(userId: string, uri: string): Promise<string>
   let base64Data = compressed.base64;
   if (!base64Data) {
     const fileData = await FileSystem.readAsStringAsync(compressed.uri, {
-      encoding: FileSystem.EncodingType.Base64,
+      encoding: 'base64',
     });
     base64Data = fileData;
   }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEventStore } from '../../src/stores/eventStore';
 import { useAuthStore } from '../../src/stores/authStore';
@@ -25,6 +25,7 @@ export default function EventDetailScreen() {
     tasks, fetchTasks, createTask, completeTask, updateRealtimeTask,
     updateEventStatus,
   } = useEventStore();
+  const router = useRouter();
   const isAdminOrLead = profile?.role === 'admin' || profile?.role === 'lead';
 
   const [showAddTask, setShowAddTask] = useState(false);
@@ -399,6 +400,23 @@ export default function EventDetailScreen() {
           {/* All RSVPs grouped by status */}
           <RsvpList rsvps={rsvps} />
         </View>
+
+        {/* Manage Assignments Button */}
+        {isAdminOrLead && tasks.length > 0 ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/event/assignments' as never, params: { eventId: id } })}
+            className="bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-4 mb-4 flex-row items-center justify-between min-h-[52px]"
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="bulb" size={22} color="#4F46E5" />
+              <View className="ml-3">
+                <Text className="text-base font-semibold text-indigo-700 dark:text-indigo-300">Manage Assignments</Text>
+                <Text className="text-xs text-indigo-500 dark:text-indigo-400">Smart suggestions, ordering, multi-assign</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#4F46E5" />
+          </Pressable>
+        ) : null}
 
         {/* Tasks Section */}
         <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">

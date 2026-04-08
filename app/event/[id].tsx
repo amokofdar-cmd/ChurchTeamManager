@@ -83,7 +83,7 @@ export default function EventDetailScreen() {
     setIsUploading(true);
     try {
       const selfieUrl = await uploadClockInSelfie(id, profile.id, base64);
-      await clockIn(id, profile.id, selfieUrl);
+      await clockIn(id, profile.id, selfieUrl, profile.full_name);
       setShowCamera(false);
       clearPhoto();
     } catch {
@@ -251,6 +251,13 @@ export default function EventDetailScreen() {
                   <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                     {(c.user?.full_name ?? 'Unknown').split(' ')[0]}
                   </Text>
+                  {c.late_status && c.late_status !== 'on_time' ? (
+                    <View className={`px-1.5 py-0.5 rounded-full mt-0.5 ${c.late_status === 'approved_late' ? 'bg-amber-100 dark:bg-amber-900' : 'bg-red-100 dark:bg-red-900'}`}>
+                      <Text className={`text-[10px] ${c.late_status === 'approved_late' ? 'text-amber-700 dark:text-amber-300' : 'text-red-700 dark:text-red-300'}`}>
+                        {c.late_status === 'approved_late' ? 'Late ✓' : 'Late'}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ))}
             </View>

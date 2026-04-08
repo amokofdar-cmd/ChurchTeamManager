@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Event, EventInsert, ClockIn, Task, TaskInsert, TaskUpdate, EventTaskInsert, EventEquipmentInsert } from '../types/database';
 import * as eventService from '../services/events';
+import { enhancedClockIn } from '../services/clockIn';
 import { supabase } from '../services/supabase';
 import { scheduleEventReminder, notifyTaskAssignment, notifyNewEvent } from '../services/notifications';
 
@@ -23,7 +24,7 @@ interface EventState {
   updateEventStatus: (id: string, status: Event['status']) => Promise<void>;
 
   fetchClockIns: (eventId: string) => Promise<void>;
-  clockIn: (eventId: string, userId: string, selfieUrl: string) => Promise<void>;
+  clockIn: (eventId: string, userId: string, selfieUrl: string, userName?: string) => Promise<void>;
   addRealtimeClockIn: (clockIn: ClockIn) => void;
 
   fetchTasks: (eventId: string) => Promise<void>;
@@ -121,9 +122,9 @@ export const useEventStore = create<EventState>()((set, get) => ({
     }
   },
 
-  clockIn: async (eventId, userId, selfieUrl) => {
+  clockIn: async (eventId, userId, selfieUrl, userName) => {
     try {
-      const record = await eventService.clockIn(eventId, userId, selfieUrl);
+      const record = await enhancedClockIn(eventId, userId, selfieUrl, userName ?? 'Team Member');
       set((s) => ({ clockIns: [...s.clockIns, record] }));
     } catch (err) {
       set({ error: (err as Error).message });

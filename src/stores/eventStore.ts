@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Event, EventInsert, ClockIn, Task, TaskInsert, TaskUpdate } from '../types/database';
+import type { Event, EventInsert, ClockIn, Task, TaskInsert, TaskUpdate, EventTaskInsert, EventEquipmentInsert } from '../types/database';
 import * as eventService from '../services/events';
 import { supabase } from '../services/supabase';
 import { scheduleEventReminder, notifyTaskAssignment } from '../services/notifications';
@@ -15,6 +15,11 @@ interface EventState {
   fetchEvents: () => Promise<void>;
   fetchEventById: (id: string) => Promise<void>;
   createEvent: (event: EventInsert) => Promise<Event>;
+  createEnhancedEvent: (
+    event: EventInsert,
+    eventTasks: Omit<EventTaskInsert, 'event_id'>[],
+    eventEquipment: Omit<EventEquipmentInsert, 'event_id'>[]
+  ) => Promise<Event>;
   updateEventStatus: (id: string, status: Event['status']) => Promise<void>;
 
   fetchClockIns: (eventId: string) => Promise<void>;
@@ -68,6 +73,24 @@ export const useEventStore = create<EventState>()((set, get) => ({
       scheduleEventReminder(created.id, created.title, startsAt, 15).catch(() => {});
 
       return created;
+    } catch (err) {
+      set({ error: (err as Error).message, isLoading: false });
+      throw err;
+    }
+  },
+
+  createEnhancedEvent: async (event, eventTasks, eventEquipment) => {
+    set({ isLoading: true, error: null });
+    try {
+      const result = await eventService.createEnhancedEvent(event, eventTasks, eventEquipment);
+      set((s) => ({ events: [result.event, ...s.events], isLoading: false }));
+
+      // Auto-schedule reminders (fire-and-forget)
+      const startsAt = new Date(result.event.starts_at);
+      scheduleEventReminder(result.event.id, result.event.title, startsAt, 60).catch(() => {});
+      scheduleEventReminder(result.event.id, result.event.title, startsAt, 15).catch(() => {});
+
+      return result.event;
     } catch (err) {
       set({ error: (err as Error).message, isLoading: false });
       throw err;

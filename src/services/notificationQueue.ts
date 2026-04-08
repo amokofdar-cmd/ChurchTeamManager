@@ -5,13 +5,31 @@ import {
   notifyTaskAssignment,
   notifyClockInReminder,
 } from './notifications';
+import {
+  notifyClockIn,
+  notifyTaskStarted,
+  notifyTaskCompleted,
+  notifyAssignment,
+  notifyLateDecision,
+  notifyNewEvent,
+  notifySkillGap,
+  notifyLateJoiner,
+} from './teamNotifications';
 
 const NOTIFICATION_QUEUE_KEY = 'notification_queue';
 
 export type QueuedNotification =
   | { type: 'event_reminder'; eventId: string; eventTitle: string; startsAt: string; minutesBefore: number }
   | { type: 'task_assignment'; taskId: string; taskTitle: string; eventTitle: string }
-  | { type: 'clock_in_reminder'; eventId: string; eventTitle: string };
+  | { type: 'clock_in_reminder'; eventId: string; eventTitle: string }
+  | { type: 'clock_in'; memberName: string; eventTitle: string; isLate: boolean }
+  | { type: 'task_started'; memberName: string; taskTitle: string; eventTitle: string }
+  | { type: 'task_completed'; memberName: string; taskTitle: string; actualMinutes: number; eventTitle: string }
+  | { type: 'assigned'; taskTitle: string; eventTitle: string }
+  | { type: 'late_decision'; eventTitle: string; approved: boolean }
+  | { type: 'new_event'; eventTitle: string; startsAt: string }
+  | { type: 'skill_gap'; taskTitle: string; eventTitle: string }
+  | { type: 'late_joiner'; memberName: string; taskTitle: string };
 
 async function getQueue(): Promise<QueuedNotification[]> {
   const raw = await AsyncStorage.getItem(NOTIFICATION_QUEUE_KEY);
@@ -38,6 +56,30 @@ async function dispatchNotification(n: QueuedNotification): Promise<void> {
       break;
     case 'clock_in_reminder':
       await notifyClockInReminder(n.eventId, n.eventTitle);
+      break;
+    case 'clock_in':
+      await notifyClockIn(n.memberName, n.eventTitle, n.isLate);
+      break;
+    case 'task_started':
+      await notifyTaskStarted(n.memberName, n.taskTitle, n.eventTitle);
+      break;
+    case 'task_completed':
+      await notifyTaskCompleted(n.memberName, n.taskTitle, n.actualMinutes, n.eventTitle);
+      break;
+    case 'assigned':
+      await notifyAssignment(n.taskTitle, n.eventTitle);
+      break;
+    case 'late_decision':
+      await notifyLateDecision(n.eventTitle, n.approved);
+      break;
+    case 'new_event':
+      await notifyNewEvent(n.eventTitle, n.startsAt);
+      break;
+    case 'skill_gap':
+      await notifySkillGap(n.taskTitle, n.eventTitle);
+      break;
+    case 'late_joiner':
+      await notifyLateJoiner(n.memberName, n.taskTitle);
       break;
   }
 }

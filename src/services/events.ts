@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { Event, EventInsert, EventTemplate, ClockIn, Task, TaskInsert, TaskUpdate } from '../types/database';
+import type { Event, EventInsert, EventTemplate, ClockIn, Task, TaskInsert, TaskUpdate, EventTask, EventTaskInsert, EventEquipment, EventEquipmentInsert } from '../types/database';
 
 // Events
 export async function getEvents(): Promise<Event[]> {
@@ -146,6 +146,62 @@ export async function createTasksFromTemplate(eventId: string, tasks: TaskInsert
 
   if (error) throw error;
   return (data ?? []) as Task[];
+}
+
+// Enhanced Event Creation
+export async function createEnhancedEvent(
+  event: EventInsert,
+  eventTasks: Omit<EventTaskInsert, 'event_id'>[],
+  eventEquipment: Omit<EventEquipmentInsert, 'event_id'>[]
+): Promise<{ event: Event; tasks: EventTask[]; equipment: EventEquipment[] }> {
+  const { data: createdEvent, error: eventError } = await supabase
+    .from('events')
+    .insert(event)
+    .select()
+    .single();
+  if (eventError) throw eventError;
+
+  let tasks: EventTask[] = [];
+  let equipmentLinks: EventEquipment[] = [];
+
+  if (eventTasks.length > 0) {
+    const { data, error } = await supabase
+      .from('event_tasks')
+      .insert(eventTasks.map((t, i) => ({ ...t, event_id: createdEvent.id, sort_order: t.sort_order ?? i })))
+      .select();
+    if (error) throw error;
+    tasks = (data ?? []) as EventTask[];
+  }
+
+  if (eventEquipment.length > 0) {
+    const { data, error } = await supabase
+      .from('event_equipment')
+      .insert(eventEquipment.map((e) => ({ ...e, event_id: createdEvent.id })))
+      .select('*, equipment:equipment!equipment_id(*)');
+    if (error) throw error;
+    equipmentLinks = (data ?? []) as EventEquipment[];
+  }
+
+  return { event: createdEvent as Event, tasks, equipment: equipmentLinks };
+}
+
+export async function getEventTasks(eventId: string): Promise<EventTask[]> {
+  const { data, error } = await supabase
+    .from('event_tasks')
+    .select('*')
+    .eq('event_id', eventId)
+    .order('sort_order');
+  if (error) throw error;
+  return (data ?? []) as EventTask[];
+}
+
+export async function getEventEquipment(eventId: string): Promise<EventEquipment[]> {
+  const { data, error } = await supabase
+    .from('event_equipment')
+    .select('*, equipment:equipment!equipment_id(*)')
+    .eq('event_id', eventId);
+  if (error) throw error;
+  return (data ?? []) as EventEquipment[];
 }
 
 // Realtime subscription for clock-ins

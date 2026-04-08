@@ -96,6 +96,7 @@ export interface Event {
   template_id: string | null;
   starts_at: string;
   ends_at: string | null;
+  clock_in_time: string | null;
   status: EventStatus;
   created_by: string;
   created_at: string;
@@ -109,6 +110,7 @@ export interface EventInsert {
   template_id?: string | null;
   starts_at: string;
   ends_at?: string | null;
+  clock_in_time?: string | null;
   created_by: string;
 }
 
@@ -261,6 +263,45 @@ export interface TaskAssignment {
 export interface TaskAssignmentInsert {
   task_id: string;
   user_id: string;
+}
+
+// Event Tasks (links events to master tasks with per-event overrides)
+export interface EventTask {
+  id: string;
+  event_id: string;
+  task_name: string;
+  description: string | null;
+  notes: string | null;
+  estimated_minutes: number | null;
+  sort_order: number;
+  catalog_task_id: string | null;
+  created_at: string;
+}
+
+export interface EventTaskInsert {
+  event_id: string;
+  task_name: string;
+  description?: string | null;
+  notes?: string | null;
+  estimated_minutes?: number | null;
+  sort_order?: number;
+  catalog_task_id?: string | null;
+}
+
+// Event Equipment (links events to equipment items)
+export interface EventEquipment {
+  id: string;
+  event_id: string;
+  equipment_id: string;
+  notes: string | null;
+  created_at: string;
+  equipment?: Equipment;
+}
+
+export interface EventEquipmentInsert {
+  event_id: string;
+  equipment_id: string;
+  notes?: string | null;
 }
 
 export interface FailoverSuggestion {

@@ -450,3 +450,12 @@ Plans:
 - Do NOT use top-level imports for expo-auth-session
 - Run tests after changes
 - Commit after each fix
+
+**Plans:** 5 plans
+
+Plans:
+- [ ] 14-01-PLAN.md — Data layer: proficiency migration (can_do/can_help/cant_do), member task creation RLS, assignment engine update
+- [ ] 14-02-PLAN.md — Event creation form: native date/time pickers, empty task/equipment lists, clean header
+- [ ] 14-03-PLAN.md — Home screen redesign: live command center + upcoming events view + selfie clock-in feed
+- [ ] 14-04-PLAN.md — Analytics access control, My Equipment filter, team invite tracking
+- [ ] 14-05-PLAN.md — Notification improvements: selfie in clock-in notification, all 8 types verified + human checkpoint

@@ -17,6 +17,10 @@ jest.mock('../../src/services/events', () => ({
   subscribeToTasks: jest.fn(),
 }));
 
+jest.mock('../../src/services/clockIn', () => ({
+  enhancedClockIn: jest.fn(),
+}));
+
 jest.mock('../../src/services/supabase', () => ({
   supabase: { removeChannel: jest.fn() },
 }));
@@ -28,6 +32,7 @@ jest.mock('../../src/services/notifications', () => ({
 }));
 
 const eventService = jest.requireMock('../../src/services/events');
+const clockInService = jest.requireMock('../../src/services/clockIn');
 const notificationService = jest.requireMock('../../src/services/notifications');
 
 const mockEvents: Event[] = [
@@ -111,7 +116,7 @@ describe('EventStore', () => {
 
   it('clockIn adds new clock-in to state', async () => {
     const newClockIn: ClockIn = { id: 'c2', event_id: 'e1', user_id: 'u2', selfie_url: 'url2', late_status: 'on_time', clocked_in_at: '' };
-    eventService.clockIn.mockResolvedValue(newClockIn);
+    clockInService.enhancedClockIn.mockResolvedValue(newClockIn);
 
     await useEventStore.getState().clockIn('e1', 'u2', 'url2');
     expect(useEventStore.getState().clockIns).toHaveLength(1);
@@ -201,7 +206,7 @@ describe('EventStore', () => {
   });
 
   it('createEnhancedEvent adds event to state and fires notifyNewEvent', async () => {
-    const newEvent = { ...mockEvents[0], id: 'e4', title: 'Enhanced Event', clock_in_time: '2026-04-13T08:30:00Z' };
+    const newEvent = { ...mockEvents[0], id: 'e4', title: 'Enhanced Event', starts_at: '2026-04-13T09:00:00Z', clock_in_time: '2026-04-13T08:30:00Z' };
     eventService.createEnhancedEvent.mockResolvedValue({
       event: newEvent,
       tasks: [],

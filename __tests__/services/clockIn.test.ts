@@ -1,6 +1,19 @@
 import { determineLateStatus } from '../../src/services/clockIn';
 import type { EventRsvp } from '../../src/types/database';
 
+jest.mock('../../src/services/supabase', () => ({
+  supabase: {},
+}));
+jest.mock('../../src/services/events', () => ({
+  getEventById: jest.fn(),
+}));
+jest.mock('../../src/services/rsvp', () => ({
+  getRsvpsForEvent: jest.fn(),
+}));
+jest.mock('../../src/services/notifications', () => ({
+  notifyClockIn: jest.fn(),
+}));
+
 function makeRsvp(overrides: Partial<EventRsvp> & { user_id: string }): EventRsvp {
   return {
     id: 'rsvp-1',

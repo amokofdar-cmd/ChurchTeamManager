@@ -69,10 +69,10 @@ const profiles: Profile[] = [
 // ── Tests ──────────────────────────────────────────────────────────
 
 describe('proficiencyScore', () => {
-  it('returns 1 for beginner, 2 for intermediate, 3 for expert', () => {
-    expect(proficiencyScore('beginner')).toBe(1);
-    expect(proficiencyScore('intermediate')).toBe(2);
-    expect(proficiencyScore('expert')).toBe(3);
+  it('returns 3 for can_do, 2 for can_help, 0 for cant_do', () => {
+    expect(proficiencyScore('can_do')).toBe(3);
+    expect(proficiencyScore('can_help')).toBe(2);
+    expect(proficiencyScore('cant_do')).toBe(0);
   });
 });
 
@@ -85,29 +85,30 @@ describe('suggestAssignments', () => {
       makeTask({ id: 't3', title: 'Mix Livestream', required_skill: 'Livestream', sort_order: 2 }),
     ];
     const skills: Skill[] = [
-      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'expert' }),
-      makeSkill({ user_id: 'u2', skill_name: 'Sound Board', proficiency: 'beginner' }),
-      makeSkill({ user_id: 'u3', skill_name: 'Sound Board', proficiency: 'intermediate' }),
-      makeSkill({ user_id: 'u1', skill_name: 'Projector', proficiency: 'intermediate' }),
-      makeSkill({ user_id: 'u4', skill_name: 'Projector', proficiency: 'expert' }),
-      makeSkill({ user_id: 'u2', skill_name: 'Livestream', proficiency: 'beginner' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'can_do' }),
+      makeSkill({ user_id: 'u2', skill_name: 'Sound Board', proficiency: 'cant_do' }),
+      makeSkill({ user_id: 'u3', skill_name: 'Sound Board', proficiency: 'can_help' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Projector', proficiency: 'can_help' }),
+      makeSkill({ user_id: 'u4', skill_name: 'Projector', proficiency: 'can_do' }),
+      makeSkill({ user_id: 'u2', skill_name: 'Livestream', proficiency: 'cant_do' }),
     ];
     const clockedIn = ['u1', 'u2', 'u3', 'u4'];
     const existing = new Map<string, string[]>();
 
     const result = suggestAssignments(tasks, clockedIn, skills, profiles, existing);
 
-    // Sound Board: u1 (expert, score 30) > u3 (intermediate, 20) > u2 (beginner, 10)
+    // Sound Board: u1 (can_do, score 30) > u3 (can_help, 20). u2 (cant_do) excluded.
+    expect(result[0].candidates).toHaveLength(2);
     expect(result[0].candidates[0].userId).toBe('u1');
-    expect(result[0].candidates[0].proficiency).toBe('expert');
+    expect(result[0].candidates[0].proficiency).toBe('can_do');
     expect(result[0].candidates[0].score).toBeGreaterThan(result[0].candidates[1].score);
 
-    // Projector: u4 (expert) > u1 (intermediate)
+    // Projector: u4 (can_do) > u1 (can_help)
     expect(result[1].candidates[0].userId).toBe('u4');
 
-    // Livestream: u2 is the only candidate
-    expect(result[2].candidates).toHaveLength(1);
-    expect(result[2].candidates[0].userId).toBe('u2');
+    // Livestream: u2 is cant_do so excluded — skill gap
+    expect(result[2].candidates).toHaveLength(0);
+    expect(result[2].isSkillGap).toBe(true);
   });
 
   // 2. Load balancing
@@ -116,8 +117,8 @@ describe('suggestAssignments', () => {
       makeTask({ id: 't1', title: 'Sound Check', required_skill: 'Sound Board' }),
     ];
     const skills: Skill[] = [
-      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'expert' }),
-      makeSkill({ user_id: 'u2', skill_name: 'Sound Board', proficiency: 'expert' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'can_do' }),
+      makeSkill({ user_id: 'u2', skill_name: 'Sound Board', proficiency: 'can_do' }),
     ];
     const clockedIn = ['u1', 'u2'];
     // u1 already has 2 tasks
@@ -139,7 +140,7 @@ describe('suggestAssignments', () => {
       makeTask({ id: 't1', title: 'Run Livestream', required_skill: 'Livestream' }),
     ];
     const skills: Skill[] = [
-      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'expert' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'can_do' }),
     ];
     const clockedIn = ['u1', 'u2'];
     const existing = new Map<string, string[]>();
@@ -171,8 +172,8 @@ describe('suggestAssignments', () => {
       sort_order: 1,
     });
     const skills: Skill[] = [
-      makeSkill({ user_id: 'u1', skill_name: 'Setup', proficiency: 'expert' }),
-      makeSkill({ user_id: 'u2', skill_name: 'Setup', proficiency: 'intermediate' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Setup', proficiency: 'can_do' }),
+      makeSkill({ user_id: 'u2', skill_name: 'Setup', proficiency: 'can_help' }),
     ];
     const clockedIn = ['u1', 'u2'];
     const existing = new Map<string, string[]>([
@@ -196,9 +197,9 @@ describe('suggestAssignments', () => {
       makeTask({ id: 't2', title: 'Lights', required_skill: 'Lighting', execution_mode: 'parallel', sort_order: 1 }),
     ];
     const skills: Skill[] = [
-      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'expert' }),
-      makeSkill({ user_id: 'u1', skill_name: 'Lighting', proficiency: 'intermediate' }),
-      makeSkill({ user_id: 'u2', skill_name: 'Lighting', proficiency: 'expert' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'can_do' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Lighting', proficiency: 'can_help' }),
+      makeSkill({ user_id: 'u2', skill_name: 'Lighting', proficiency: 'can_do' }),
     ];
     const clockedIn = ['u1', 'u2'];
     const existing = new Map<string, string[]>();
@@ -237,7 +238,7 @@ describe('suggestAssignments', () => {
       makeTask({ id: 't2', title: 'General', required_skill: null }),
     ];
     const skills: Skill[] = [
-      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'expert' }),
+      makeSkill({ user_id: 'u1', skill_name: 'Sound Board', proficiency: 'can_do' }),
     ];
     const clockedIn: string[] = [];
     const existing = new Map<string, string[]>();

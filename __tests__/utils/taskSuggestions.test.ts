@@ -11,7 +11,7 @@ const makeTask = (overrides: Partial<Task>): Task => ({
 });
 
 const makeSkill = (name: string): Skill => ({
-  id: 's1', user_id: 'u1', skill_name: name, proficiency: 'intermediate',
+  id: 's1', user_id: 'u1', skill_name: name, proficiency: 'can_help',
   verified_by: null, verified_at: null, created_at: '',
 });
 

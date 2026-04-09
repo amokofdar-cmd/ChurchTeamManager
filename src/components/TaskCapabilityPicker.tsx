@@ -4,12 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSkillStore } from '../stores/skillStore';
 import type { Proficiency, SkillCategory, SkillCatalogItem, Skill } from '../types/database';
 
-const PROFICIENCY_OPTIONS: Proficiency[] = ['beginner', 'intermediate', 'expert'];
+const PROFICIENCY_OPTIONS: Proficiency[] = ['can_do', 'can_help', 'cant_do'];
 
-const proficiencyColors: Record<Proficiency, { bg: string; text: string }> = {
-  beginner: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-300' },
-  intermediate: { bg: 'bg-blue-100 dark:bg-blue-900', text: 'text-blue-700 dark:text-blue-300' },
-  expert: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300' },
+const proficiencyColors: Record<Proficiency, { bg: string; text: string; label: string }> = {
+  can_do: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300', label: 'Can Do' },
+  can_help: { bg: 'bg-blue-100 dark:bg-blue-900', text: 'text-blue-700 dark:text-blue-300', label: 'Can Help' },
+  cant_do: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-300', label: "Can't Do" },
 };
 
 interface TaskCapabilityPickerProps {
@@ -82,7 +82,7 @@ export function TaskCapabilityPicker({ userId, editable }: TaskCapabilityPickerP
       if (!editable) return;
       setSaving(item.id);
       try {
-        await addSkillForMember(userId, item.name, 'beginner');
+        await addSkillForMember(userId, item.name, 'can_do');
         await fetchMemberSkills(userId);
       } catch (err) {
         console.warn('Skill operation failed:', (err as Error).message);
@@ -255,7 +255,7 @@ export function TaskCapabilityPicker({ userId, editable }: TaskCapabilityPickerP
                                     isSelected ? colors.text : 'text-gray-400 dark:text-gray-500'
                                   }`}
                                 >
-                                  {p.charAt(0).toUpperCase()}
+                                  {colors.label}
                                 </Text>
                               </Pressable>
                             );

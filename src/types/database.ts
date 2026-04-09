@@ -195,7 +195,7 @@ export interface TaskUpdate {
 }
 
 // Skills
-export type Proficiency = 'beginner' | 'intermediate' | 'expert';
+export type Proficiency = 'can_do' | 'can_help' | 'cant_do';
 export type SkillCategory = 'Audio' | 'Visual' | 'Lighting' | 'Music' | 'Setup' | 'Technical';
 
 export interface Skill {

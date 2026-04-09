@@ -28,7 +28,7 @@ const makeSkill = (overrides: Partial<Skill> = {}): Skill => ({
   id: 's1',
   user_id: 'u1',
   skill_name: 'Audio',
-  proficiency: 'intermediate',
+  proficiency: 'can_help',
   verified_by: null,
   verified_at: null,
   created_at: '',

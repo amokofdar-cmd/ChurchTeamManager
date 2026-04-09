@@ -1,9 +1,9 @@
 import type { Task, Skill, Proficiency } from '../types/database';
 
 const proficiencyRank: Record<Proficiency, number> = {
-  beginner: 1,
-  intermediate: 2,
-  expert: 3,
+  can_do: 3,
+  can_help: 2,
+  cant_do: 0,
 };
 
 /**

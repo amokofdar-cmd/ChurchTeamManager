@@ -44,7 +44,7 @@ const skills: Skill[] = [
     id: 's1',
     user_id: 'u1',
     skill_name: 'Sound Board',
-    proficiency: 'expert',
+    proficiency: 'can_do',
     verified_by: null,
     verified_at: null,
     created_at: '',
@@ -53,7 +53,7 @@ const skills: Skill[] = [
     id: 's2',
     user_id: 'u2',
     skill_name: 'Sound Board',
-    proficiency: 'intermediate',
+    proficiency: 'can_help',
     verified_by: null,
     verified_at: null,
     created_at: '',
@@ -62,7 +62,7 @@ const skills: Skill[] = [
     id: 's3',
     user_id: 'u3',
     skill_name: 'Lighting',
-    proficiency: 'beginner',
+    proficiency: 'cant_do',
     verified_by: null,
     verified_at: null,
     created_at: '',
@@ -83,11 +83,11 @@ describe('matchCapabilities', () => {
     expect(soundMatch.taskName).toBe('Sound Board');
     expect(soundMatch.candidates).toHaveLength(2);
     // Expert should come first
-    expect(soundMatch.candidates[0].proficiency).toBe('expert');
+    expect(soundMatch.candidates[0].proficiency).toBe('can_do');
     expect(soundMatch.candidates[0].userId).toBe('u1');
     expect(soundMatch.candidates[0].proficiencyRank).toBe(3);
     // Intermediate second
-    expect(soundMatch.candidates[1].proficiency).toBe('intermediate');
+    expect(soundMatch.candidates[1].proficiency).toBe('can_help');
     expect(soundMatch.candidates[1].proficiencyRank).toBe(2);
     expect(soundMatch.isGap).toBe(false);
   });
@@ -128,7 +128,7 @@ describe('matchCapabilities', () => {
         id: 's4',
         user_id: 'u1',
         skill_name: 'Lighting',
-        proficiency: 'expert',
+        proficiency: 'can_do',
         verified_by: null,
         verified_at: null,
         created_at: '',

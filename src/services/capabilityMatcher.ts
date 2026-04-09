@@ -6,7 +6,7 @@ export interface CapabilityMatch {
     userId: string;
     profile: Profile;
     proficiency: Proficiency;
-    proficiencyRank: number; // 1=beginner, 2=intermediate, 3=expert
+    proficiencyRank: number; // 0=cant_do, 2=can_help, 3=can_do
   }>;
   isGap: boolean; // true if no candidates
 }
@@ -44,7 +44,7 @@ export function matchCapabilities(
           return {
             userId,
             profile,
-            proficiency: 'beginner' as Proficiency,
+            proficiency: 'can_help' as Proficiency,
             proficiencyRank: 1,
           };
         })
@@ -86,5 +86,5 @@ export function matchCapabilities(
 }
 
 function proficiencyRank(p: Proficiency): number {
-  return { beginner: 1, intermediate: 2, expert: 3 }[p];
+  return { can_do: 3, can_help: 2, cant_do: 0 }[p];
 }

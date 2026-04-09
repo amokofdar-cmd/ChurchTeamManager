@@ -195,5 +195,5 @@ export function detectSPOFs(
 }
 
 function proficiencyRank(p: Proficiency): number {
-  return { beginner: 1, intermediate: 2, expert: 3 }[p];
+  return { can_do: 3, can_help: 2, cant_do: 0 }[p];
 }

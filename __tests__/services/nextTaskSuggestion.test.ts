@@ -28,7 +28,7 @@ const makeSkill = (overrides: Partial<Skill> = {}): Skill => ({
   id: 's1',
   user_id: 'u1',
   skill_name: 'Audio',
-  proficiency: 'intermediate',
+  proficiency: 'can_help',
   verified_by: null,
   verified_at: null,
   created_at: '',
@@ -44,8 +44,8 @@ describe('suggestNextTask', () => {
       makeTask({ id: 't2', required_skill: 'Lighting', sort_order: 1 }),
     ];
     const skills = [
-      makeSkill({ skill_name: 'Audio', proficiency: 'beginner' }),
-      makeSkill({ skill_name: 'Lighting', proficiency: 'expert' }),
+      makeSkill({ skill_name: 'Audio', proficiency: 'cant_do' }),
+      makeSkill({ skill_name: 'Lighting', proficiency: 'can_do' }),
     ];
 
     const result = suggestNextTask(tasks, skills, memberId);
@@ -84,7 +84,7 @@ describe('suggestNextTask', () => {
       makeTask({ id: 't2', required_skill: 'Audio', sort_order: 1 }),
     ];
     const skills = [
-      makeSkill({ skill_name: 'Audio', proficiency: 'intermediate' }),
+      makeSkill({ skill_name: 'Audio', proficiency: 'can_help' }),
     ];
 
     const result = suggestNextTask(tasks, skills, memberId);
@@ -125,7 +125,7 @@ describe('suggestNextTask', () => {
       makeTask({ id: 't3', required_skill: 'Audio', sort_order: 8 }),
     ];
     const skills = [
-      makeSkill({ skill_name: 'Audio', proficiency: 'expert' }),
+      makeSkill({ skill_name: 'Audio', proficiency: 'can_do' }),
     ];
 
     const result = suggestNextTask(tasks, skills, memberId);

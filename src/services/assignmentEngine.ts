@@ -16,7 +16,7 @@ export interface AssignmentSuggestion {
 }
 
 export function proficiencyScore(p: Proficiency): number {
-  return { beginner: 1, intermediate: 2, expert: 3 }[p];
+  return { can_do: 3, can_help: 2, cant_do: 0 }[p];
 }
 
 /**
@@ -106,15 +106,15 @@ export function suggestAssignments(
         candidates.push({
           userId,
           profile,
-          proficiency: 'intermediate', // default for no-skill tasks
+          proficiency: 'can_help', // default for no-skill tasks
           currentLoad,
           score,
         });
       } else {
-        // Check if user has the required skill
+        // Check if user has the required skill and is not cant_do
         const userSkills = skillMap.get(userId);
         const matchingSkill = userSkills?.get(task.required_skill);
-        if (matchingSkill) {
+        if (matchingSkill && matchingSkill.proficiency !== 'cant_do') {
           const score =
             proficiencyScore(matchingSkill.proficiency) * 10 - currentLoad * 3;
           candidates.push({

@@ -12,11 +12,11 @@ const profiles: Profile[] = [
 ];
 
 const skills: Skill[] = [
-  { id: 's1', user_id: 'u1', skill_name: 'Sound Board', proficiency: 'expert', verified_by: null, verified_at: null, created_at: '' },
-  { id: 's2', user_id: 'u2', skill_name: 'Sound Board', proficiency: 'intermediate', verified_by: null, verified_at: null, created_at: '' },
-  { id: 's3', user_id: 'u3', skill_name: 'Projector', proficiency: 'expert', verified_by: null, verified_at: null, created_at: '' },
-  { id: 's4', user_id: 'u1', skill_name: 'Projector', proficiency: 'beginner', verified_by: null, verified_at: null, created_at: '' },
-  { id: 's5', user_id: 'u1', skill_name: 'Livestream', proficiency: 'expert', verified_by: null, verified_at: null, created_at: '' },
+  { id: 's1', user_id: 'u1', skill_name: 'Sound Board', proficiency: 'can_do', verified_by: null, verified_at: null, created_at: '' },
+  { id: 's2', user_id: 'u2', skill_name: 'Sound Board', proficiency: 'can_help', verified_by: null, verified_at: null, created_at: '' },
+  { id: 's3', user_id: 'u3', skill_name: 'Projector', proficiency: 'can_do', verified_by: null, verified_at: null, created_at: '' },
+  { id: 's4', user_id: 'u1', skill_name: 'Projector', proficiency: 'cant_do', verified_by: null, verified_at: null, created_at: '' },
+  { id: 's5', user_id: 'u1', skill_name: 'Livestream', proficiency: 'can_do', verified_by: null, verified_at: null, created_at: '' },
 ];
 
 const catalog: SkillCatalogItem[] = [
@@ -63,11 +63,11 @@ describe('computeFailover', () => {
     // Add an expert-level sound user
     const extendedSkills = [
       ...skills,
-      { id: 's6', user_id: 'u3', skill_name: 'Sound Board', proficiency: 'expert' as const, verified_by: null, verified_at: null, created_at: '' },
+      { id: 's6', user_id: 'u3', skill_name: 'Sound Board', proficiency: 'can_do' as const, verified_by: null, verified_at: null, created_at: '' },
     ];
     const suggestions = computeFailover(tasks, ['u2', 'u3'], extendedSkills, profiles);
 
-    expect(suggestions[0].candidates[0].skill.proficiency).toBe('expert');
+    expect(suggestions[0].candidates[0].skill.proficiency).toBe('can_do');
     expect(suggestions[0].candidates[0].profile.id).toBe('u3');
   });
 

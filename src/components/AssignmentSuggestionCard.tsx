@@ -10,15 +10,15 @@ interface AssignmentSuggestionCardProps {
 }
 
 function proficiencyBadge(p: Proficiency) {
-  const colors = {
-    expert: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300' },
-    intermediate: { bg: 'bg-yellow-100 dark:bg-yellow-900', text: 'text-yellow-700 dark:text-yellow-300' },
-    beginner: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-400' },
+  const colors: Record<Proficiency, { bg: string; text: string; label: string }> = {
+    can_do: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300', label: 'Can Do' },
+    can_help: { bg: 'bg-yellow-100 dark:bg-yellow-900', text: 'text-yellow-700 dark:text-yellow-300', label: 'Can Help' },
+    cant_do: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-400', label: "Can't Do" },
   };
   const c = colors[p];
   return (
     <View className={`px-2 py-0.5 rounded-full ${c.bg}`}>
-      <Text className={`text-xs font-medium capitalize ${c.text}`}>{p}</Text>
+      <Text className={`text-xs font-medium ${c.text}`}>{c.label}</Text>
     </View>
   );
 }

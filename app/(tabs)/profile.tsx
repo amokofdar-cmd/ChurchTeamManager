@@ -15,10 +15,10 @@ import type { Proficiency } from '../../src/types/database';
 
 type ThemeMode = 'light' | 'dark' | 'system';
 
-const proficiencyColors: Record<Proficiency, { bg: string; text: string }> = {
-  beginner: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-300' },
-  intermediate: { bg: 'bg-blue-100 dark:bg-blue-900', text: 'text-blue-700 dark:text-blue-300' },
-  expert: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300' },
+const proficiencyColors: Record<Proficiency, { bg: string; text: string; label: string }> = {
+  can_do: { bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-300', label: 'Can Do' },
+  can_help: { bg: 'bg-blue-100 dark:bg-blue-900', text: 'text-blue-700 dark:text-blue-300', label: 'Can Help' },
+  cant_do: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-600 dark:text-gray-300', label: "Can't Do" },
 };
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
@@ -284,7 +284,7 @@ export default function ProfileScreen() {
                         </Text>
                         <View className="w-1 h-1 rounded-full bg-gray-400 dark:bg-gray-500 opacity-60" />
                         <Text className={`text-xs ${colors.text} opacity-80`}>
-                          {skill.proficiency.charAt(0).toUpperCase()}
+                          {colors.label}
                         </Text>
                       </View>
                     );

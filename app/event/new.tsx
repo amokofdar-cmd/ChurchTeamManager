@@ -12,7 +12,7 @@ import {
   FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -228,6 +228,7 @@ export default function NewEventScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
+      <Stack.Screen options={{ title: 'Create Event' }} />
       {/* Sticky Header */}
       <View className="flex-row items-center px-4 py-3 border-b border-gray-200 dark:border-gray-700">
         <Pressable

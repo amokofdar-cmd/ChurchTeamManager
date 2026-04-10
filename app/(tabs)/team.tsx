@@ -8,8 +8,8 @@ import { MemberCard } from '../../src/components/MemberCard';
 import { EmptyState } from '../../src/components/EmptyState';
 import { SkeletonCard } from '../../src/components/SkeletonCard';
 import { TaskCapabilityPicker } from '../../src/components/TaskCapabilityPicker';
-import { inviteMember } from '../../src/services/profiles';
-import type { Profile, Role } from '../../src/types/database';
+import { inviteMember, getTeamInvites } from '../../src/services/profiles';
+import type { Profile, Role, TeamInvite } from '../../src/types/database';
 
 export default function TeamScreen() {
   const fetchMembers = useTeamStore((s) => s.fetchMembers);
@@ -26,12 +26,28 @@ export default function TeamScreen() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviting, setInviting] = useState(false);
   const [selectedMemberForTasks, setSelectedMemberForTasks] = useState<string | null>(null);
+  const [pendingInvites, setPendingInvites] = useState<TeamInvite[]>([]);
 
   const filteredMembers = useFilteredMembers();
 
   useEffect(() => {
     fetchMembers();
   }, [fetchMembers]);
+
+  const loadInvites = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const all = await getTeamInvites();
+      setPendingInvites(all.filter((i) => i.status === 'pending'));
+    } catch {
+      // Non-fatal — surfacing invites is a nicety, not a core flow.
+      setPendingInvites([]);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    void loadInvites();
+  }, [loadInvites]);
 
   const handleInvite = useCallback(async () => {
     const email = inviteEmail.trim();
@@ -45,12 +61,13 @@ export default function TeamScreen() {
       setShowInvite(false);
       setInviteEmail('');
       Alert.alert('Invitation sent', `Invitation sent to ${email}`);
+      void loadInvites();
     } catch {
       Alert.alert('Error', 'Failed to send invitation. Please try again.');
     } finally {
       setInviting(false);
     }
-  }, [inviteEmail]);
+  }, [inviteEmail, loadInvites]);
 
   const handleMemberPress = useCallback(
     (member: Profile) => {
@@ -251,6 +268,30 @@ export default function TeamScreen() {
           </View>
         </View>
       </Modal>
+
+      {isAdmin && pendingInvites.length > 0 ? (
+        <View className="px-4 mb-3">
+          <Text className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+            Pending Invites
+          </Text>
+          {pendingInvites.map((invite) => (
+            <View
+              key={invite.id}
+              className="flex-row items-center py-2 px-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg mb-1"
+            >
+              <Ionicons name="mail-outline" size={16} color="#F59E0B" />
+              <Text className="text-sm text-gray-700 dark:text-gray-300 ml-2 flex-1" numberOfLines={1}>
+                {invite.email}
+              </Text>
+              <View className="px-2 py-0.5 bg-amber-100 dark:bg-amber-800 rounded-full">
+                <Text className="text-xs font-medium text-amber-700 dark:text-amber-200">
+                  Pending
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {isFirstLoad ? (
         <View className="px-4 pt-2">

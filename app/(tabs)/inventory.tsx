@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, FlatList, TextInput, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -15,6 +15,7 @@ export default function InventoryScreen() {
   const router = useRouter();
   const profile = useAuthStore((s) => s.profile);
   const isAdminOrLead = profile?.role === 'admin' || profile?.role === 'lead';
+  const [showMyEquipment, setShowMyEquipment] = useState(false);
   const {
     isLoading, fetchEquipment, searchQuery, setSearchQuery,
     categoryFilter, setCategoryFilter, getFilteredItems,
@@ -25,6 +26,13 @@ export default function InventoryScreen() {
   }, []);
 
   const filteredItems = getFilteredItems();
+  const displayItems = useMemo(
+    () =>
+      showMyEquipment
+        ? filteredItems.filter((item) => item.current_holder_id === profile?.id)
+        : filteredItems,
+    [showMyEquipment, filteredItems, profile?.id]
+  );
 
   const renderItem = useCallback(
     ({ item }: { item: Equipment }) => (
@@ -69,6 +77,32 @@ export default function InventoryScreen() {
           ) : null}
         </View>
 
+        {/* My Equipment toggle */}
+        <Pressable
+          className={`flex-row items-center self-start px-4 py-2 rounded-full mb-2 min-h-[44px] ${
+            showMyEquipment
+              ? 'bg-primary-600'
+              : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
+          }`}
+          onPress={() => setShowMyEquipment((v) => !v)}
+          accessibilityRole="switch"
+          accessibilityLabel="Show only equipment I currently hold"
+          accessibilityState={{ checked: showMyEquipment }}
+        >
+          <Ionicons
+            name="person"
+            size={16}
+            color={showMyEquipment ? '#FFFFFF' : '#6B7280'}
+          />
+          <Text
+            className={`text-sm font-medium ml-1.5 ${
+              showMyEquipment ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+            }`}
+          >
+            My Equipment
+          </Text>
+        </Pressable>
+
         {/* Category Filter Chips */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
           {CATEGORIES.map((cat) => (
@@ -93,21 +127,29 @@ export default function InventoryScreen() {
         </ScrollView>
       </View>
 
-      {filteredItems.length === 0 && !isLoading ? (
+      {displayItems.length === 0 && !isLoading ? (
         <EmptyState
           icon="cube-outline"
-          title={searchQuery || categoryFilter ? 'No matches' : 'No equipment yet'}
+          title={
+            showMyEquipment
+              ? "You don't hold any equipment"
+              : searchQuery || categoryFilter
+              ? 'No matches'
+              : 'No equipment yet'
+          }
           description={
-            searchQuery || categoryFilter
+            showMyEquipment
+              ? 'Equipment handed off to you will show up here.'
+              : searchQuery || categoryFilter
               ? 'Try adjusting your search or filters.'
               : 'Add your first piece of equipment to start tracking.'
           }
-          actionLabel={isAdminOrLead ? 'Add Equipment' : undefined}
-          onAction={isAdminOrLead ? () => router.push('/equipment/new') : undefined}
+          actionLabel={!showMyEquipment && isAdminOrLead ? 'Add Equipment' : undefined}
+          onAction={!showMyEquipment && isAdminOrLead ? () => router.push('/equipment/new') : undefined}
         />
       ) : (
         <FlatList
-          data={filteredItems}
+          data={displayItems}
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingHorizontal: 16 }}

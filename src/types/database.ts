@@ -311,6 +311,18 @@ export interface EventEquipmentInsert {
   notes?: string | null;
 }
 
+// Team Invites
+export type InviteStatus = 'pending' | 'accepted';
+
+export interface TeamInvite {
+  id: string;
+  email: string;
+  invited_by: string;
+  status: InviteStatus;
+  created_at: string;
+  accepted_at: string | null;
+}
+
 export interface FailoverSuggestion {
   task: Task;
   missingUser: Profile;

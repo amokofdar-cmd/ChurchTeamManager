@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { compressImage } from '../utils/imageCompression';
 import * as FileSystem from 'expo-file-system';
-import type { Profile, ProfileUpdate } from '../types/database';
+import type { Profile, ProfileUpdate, TeamInvite } from '../types/database';
 
 export async function getProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase
@@ -64,6 +64,35 @@ export async function inviteMember(email: string): Promise<void> {
     body: { email },
   });
   if (error) throw error;
+
+  // Record the invite so the Team screen can show pending/accepted status.
+  // The signup trigger will flip status → 'accepted' when the recipient
+  // completes registration. RLS allows INSERT only for admin callers.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error: insertError } = await supabase.from('team_invites').insert({
+    email,
+    invited_by: user.id,
+  });
+  // Non-fatal: the edge function already sent the invite email. Tracking
+  // the row is a nicety, not a hard requirement — don't roll back the
+  // user-visible success state if the insert fails (e.g., duplicate).
+  if (insertError && __DEV__) {
+    console.warn('team_invites insert failed', insertError);
+  }
+}
+
+export async function getTeamInvites(): Promise<TeamInvite[]> {
+  const { data, error } = await supabase
+    .from('team_invites')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []) as TeamInvite[];
 }
 
 export async function uploadAvatar(userId: string, uri: string): Promise<string> {

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, Dimensions, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart, BarChart, ProgressChart } from 'react-native-chart-kit';
 import { MetricCard } from '../../src/components/MetricCard';
 import { useAnalytics } from '../../src/hooks/useAnalytics';
+import { useAuthStore } from '../../src/stores/authStore';
+import { useTeamStore } from '../../src/stores/teamStore';
 
 type DateRange = '7d' | '30d' | '90d';
 
@@ -12,8 +14,24 @@ const screenWidth = Dimensions.get('window').width - 32; // padding
 
 export default function AnalyticsScreen() {
   const [dateRange, setDateRange] = useState<DateRange>('30d');
+  const [selectedMember, setSelectedMember] = useState<string | undefined>(undefined);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const profile = useAuthStore((s) => s.profile);
+  const isAdmin = profile?.role === 'admin';
+  const members = useTeamStore((s) => s.members);
+  const fetchMembers = useTeamStore((s) => s.fetchMembers);
+
+  useEffect(() => {
+    if (isAdmin && members.length === 0) {
+      void fetchMembers();
+    }
+  }, [isAdmin, members.length, fetchMembers]);
+
+  // Members see only their own data; admins default to all, can filter
+  // to a specific member via the dropdown.
+  const effectiveUserId = isAdmin ? selectedMember : profile?.id;
+
   const {
     attendanceStats,
     taskStats,
@@ -24,7 +42,7 @@ export default function AnalyticsScreen() {
     taskDuration,
     whoDidWhatByMember,
     isLoading,
-  } = useAnalytics(dateRange);
+  } = useAnalytics(dateRange, effectiveUserId);
 
   const overallAttendanceRate =
     attendanceStats.length > 0
@@ -95,7 +113,7 @@ export default function AnalyticsScreen() {
         </Text>
 
         {/* Date Range Selector */}
-        <View className="flex-row gap-2 mb-6">
+        <View className="flex-row gap-2 mb-4">
           {(['7d', '30d', '90d'] as DateRange[]).map((range) => (
             <Pressable
               key={range}
@@ -110,6 +128,66 @@ export default function AnalyticsScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/* Admin-only: person filter dropdown */}
+        {isAdmin ? (
+          <View className="mb-4">
+            <Text className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Filter by Member
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              accessibilityLabel="Filter analytics by member"
+            >
+              <Pressable
+                className={`px-4 py-2 rounded-full mr-2 ${
+                  !selectedMember
+                    ? 'bg-primary-600'
+                    : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
+                }`}
+                onPress={() => setSelectedMember(undefined)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !selectedMember }}
+              >
+                <Text
+                  className={`text-sm font-medium ${
+                    !selectedMember ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                  }`}
+                >
+                  All Members
+                </Text>
+              </Pressable>
+              {members.map((m) => (
+                <Pressable
+                  key={m.id}
+                  className={`px-4 py-2 rounded-full mr-2 ${
+                    selectedMember === m.id
+                      ? 'bg-primary-600'
+                      : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
+                  }`}
+                  onPress={() => setSelectedMember(m.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selectedMember === m.id }}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      selectedMember === m.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                    }`}
+                  >
+                    {m.full_name.split(' ')[0]}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        ) : (
+          <View className="mb-4 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+            <Text className="text-xs text-blue-700 dark:text-blue-300">
+              Showing your personal analytics
+            </Text>
+          </View>
+        )}
 
         {/* Summary Cards */}
         <View className="flex-row gap-3 mb-4">

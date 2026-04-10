@@ -50,7 +50,7 @@ export interface AnalyticsData {
   error: string | null;
 }
 
-export function useAnalytics(dateRange: DateRange): AnalyticsData {
+export function useAnalytics(dateRange: DateRange, filterUserId?: string): AnalyticsData {
   const [data, setData] = useState<Omit<AnalyticsData, 'isLoading' | 'error'>>({
     attendanceStats: [],
     taskStats: [],
@@ -85,10 +85,27 @@ export function useAnalytics(dateRange: DateRange): AnalyticsData {
         if (cancelled) return;
 
         const events = (eventsRes.data ?? []) as Event[];
-        const clockIns = (clockInsRes.data ?? []) as ClockIn[];
-        const tasks = (tasksRes.data ?? []) as Task[];
-        const profiles = (profilesRes.data ?? []) as Profile[];
+        const allClockIns = (clockInsRes.data ?? []) as ClockIn[];
+        const allTasks = (tasksRes.data ?? []) as Task[];
+        const allProfiles = (profilesRes.data ?? []) as Profile[];
         const equipment = (equipmentRes.data ?? []) as Equipment[];
+
+        // When filterUserId is provided, scope all member-centric data to
+        // that single user. Equipment and capacity stats remain unfiltered
+        // because they reflect the whole team's context, not any one person.
+        const profiles = filterUserId
+          ? allProfiles.filter((p) => p.id === filterUserId)
+          : allProfiles;
+        const clockIns = filterUserId
+          ? allClockIns.filter((c) => c.user_id === filterUserId)
+          : allClockIns;
+        const tasks = filterUserId
+          ? allTasks.filter(
+              (t) =>
+                t.assigned_to === filterUserId ||
+                t.completed_by === filterUserId
+            )
+          : allTasks;
 
         const attendanceStats = computeAttendanceStats(events, clockIns, profiles);
         const taskStats = computeTaskStats(tasks);
@@ -97,7 +114,11 @@ export function useAnalytics(dateRange: DateRange): AnalyticsData {
 
         // Compute attendance rate over time (group events by week/day)
         const completedEvents = events.filter((e) => e.status === 'completed' || e.status === 'active');
-        const attendanceOverTime = computeAttendanceOverTime(completedEvents, clockIns, profiles.length);
+        const attendanceOverTime = computeAttendanceOverTime(
+          completedEvents,
+          clockIns,
+          profiles.length || 1
+        );
 
         // V2 analytics computations (reuse same raw data — no new queries)
         const punctuality = computePunctualityStats(events, clockIns, profiles);
@@ -118,7 +139,7 @@ export function useAnalytics(dateRange: DateRange): AnalyticsData {
 
     fetchData();
     return () => { cancelled = true; };
-  }, [dateRange]);
+  }, [dateRange, filterUserId]);
 
   return { ...data, isLoading, error };
 }

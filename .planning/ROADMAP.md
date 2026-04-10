@@ -459,3 +459,40 @@ Plans:
 - [ ] 14-03-PLAN.md — Home screen redesign: live command center + upcoming events view + selfie clock-in feed
 - [ ] 14-04-PLAN.md — Analytics access control, My Equipment filter, team invite tracking
 - [ ] 14-05-PLAN.md — Notification improvements: selfie in clock-in notification, all 8 types verified + human checkpoint
+
+### Phase 15: v2.2 Polish and Gaps
+**Goal**: Address four polish items from post-Phase-14 on-device testing — equipment photo upload wiring, TaskCapabilityPicker modal height fix, dynamic page headers across Expo Router screens, and completing mandatory selfie clock-in from 14-05 (runtime guard + prominent CTA).
+
+**Requirements**: Polish (no new R-IDs — scoped gap closure)
+
+**Deliverables**:
+- Equipment create form requires a photo (camera or gallery), uploads to existing Supabase Storage bucket, displays in cards and detail view
+- TaskCapabilityPicker modal opens at 85% screen height with scrollable task list (both call sites: profile + team)
+- Dynamic page titles on equipment/[id], equipment/new, event/[id], event/new (no more raw route params like `[id]` or `new`)
+- Mandatory selfie clock-in: runtime guard in enhancedClockIn, bypass audit, prominent Clock-In CTA card on event detail
+
+**Success Criteria**:
+- [ ] Equipment cannot be created without a photo
+- [ ] EquipmentCard and equipment/[id] render uploaded photos (not the default 3D box icon)
+- [ ] "My Tasks" modal renders at ≥80% screen height with scrollable list
+- [ ] All four route screens show human-readable titles in the header
+- [ ] enhancedClockIn rejects empty selfieUrl at runtime
+- [ ] No bypass code path for clock_ins inserts
+- [ ] Event detail shows a prominent Clock-In CTA card when not yet clocked in
+- [ ] Tests pass after all changes
+
+**Dependencies**: Phase 14 (v2.1) complete
+
+**Constraints**:
+- Do NOT run `npx expo install --fix`
+- Do NOT use top-level imports for expo-auth-session
+- Run tests after changes
+- Commit after each plan
+
+**Plans:** 4 plans
+
+Plans:
+- [ ] 15-01-PLAN.md — Equipment photo upload: camera/gallery picker, required on create, re-upload on detail
+- [ ] 15-02-PLAN.md — TaskCapabilityPicker modal height fix (85% screen, scrollable)
+- [ ] 15-03-PLAN.md — Dynamic page headers: Stack.Screen titles on equipment and event routes
+- [ ] 15-04-PLAN.md — Mandatory selfie clock-in completion: runtime guard, bypass audit, prominent CTA

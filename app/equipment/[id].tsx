@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Image, Alert, FlatList, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useEquipmentStore } from '../../src/stores/equipmentStore';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useTeamStore } from '../../src/stores/teamStore';
 import { Button } from '../../src/components/Button';
+import { uploadEquipmentPhoto } from '../../src/services/equipment';
 import type { EquipmentHandoff, Profile } from '../../src/types/database';
 
 export default function EquipmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const profile = useAuthStore((s) => s.profile);
-  const { selectedItem, isLoading, fetchEquipmentById, handoffEquipment, retireEquipment, handoffHistory, fetchHandoffHistory } = useEquipmentStore();
+  const { selectedItem, isLoading, fetchEquipmentById, handoffEquipment, retireEquipment, handoffHistory, fetchHandoffHistory, updateEquipment } = useEquipmentStore();
   const { members, fetchMembers } = useTeamStore();
   const isAdminOrLead = profile?.role === 'admin' || profile?.role === 'lead';
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -71,6 +74,63 @@ export default function EquipmentDetailScreen() {
     ]);
   };
 
+  const handleChangePhoto = () => {
+    if (!selectedItem || !isAdminOrLead) return;
+    Alert.alert('Change photo', 'How would you like to add a photo?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Take Photo',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestCameraPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Camera Permission Required', 'Please enable camera access in your device settings.');
+            return;
+          }
+          const result = await ImagePicker.launchCameraAsync({
+            cameraType: ImagePicker.CameraType.back,
+            allowsEditing: true,
+            quality: 1,
+            mediaTypes: ['images'],
+          });
+          if (!result.canceled && result.assets?.[0]) {
+            await doUpload(result.assets[0].uri);
+          }
+        },
+      },
+      {
+        text: 'Choose from Gallery',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Gallery Permission Required', 'Please enable photo library access in your device settings.');
+            return;
+          }
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 1,
+          });
+          if (!result.canceled && result.assets?.[0]) {
+            await doUpload(result.assets[0].uri);
+          }
+        },
+      },
+    ]);
+  };
+
+  const doUpload = async (uri: string) => {
+    if (!selectedItem) return;
+    setIsUploadingPhoto(true);
+    try {
+      const url = await uploadEquipmentPhoto(selectedItem.id, uri);
+      await updateEquipment(selectedItem.id, { photo_url: url });
+    } catch {
+      Alert.alert('Failed to update photo', 'Please try again.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
   const handleRetire = () => {
     if (!selectedItem) return;
     Alert.alert('Retire Equipment', `This will remove "${selectedItem.name}" from active inventory.`, [
@@ -100,15 +160,36 @@ export default function EquipmentDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
+      <Stack.Screen options={{ title: selectedItem?.name ?? 'Equipment' }} />
       <ScrollView className="flex-1">
         {/* Header with photo */}
-        {selectedItem.photo_url ? (
-          <Image source={{ uri: selectedItem.photo_url }} className="w-full h-56 bg-gray-200" />
-        ) : (
-          <View className="w-full h-40 bg-gray-200 dark:bg-gray-700 items-center justify-center">
-            <Ionicons name="cube" size={48} color="#9CA3AF" />
-          </View>
-        )}
+        <View>
+          {selectedItem.photo_url ? (
+            <Image source={{ uri: selectedItem.photo_url }} className="w-full h-56 bg-gray-200" />
+          ) : (
+            <View className="w-full h-40 bg-gray-200 dark:bg-gray-700 items-center justify-center">
+              <Ionicons name="cube" size={48} color="#9CA3AF" />
+            </View>
+          )}
+          {isUploadingPhoto ? (
+            <View className="absolute inset-0 bg-black/40 items-center justify-center">
+              <ActivityIndicator size="large" color="#FFFFFF" />
+              <Text className="text-white text-sm mt-2">Uploading…</Text>
+            </View>
+          ) : null}
+          {isAdminOrLead ? (
+            <Pressable
+              onPress={handleChangePhoto}
+              disabled={isUploadingPhoto}
+              className="absolute bottom-3 right-3 flex-row items-center bg-black/60 rounded-full px-3 py-2"
+              accessibilityRole="button"
+              accessibilityLabel="Change equipment photo"
+            >
+              <Ionicons name="camera" size={16} color="#FFFFFF" />
+              <Text className="text-white text-xs font-semibold ml-1.5">Change photo</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <View className="px-4 pt-4">
           {/* Name and status */}

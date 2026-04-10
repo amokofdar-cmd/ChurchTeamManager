@@ -243,7 +243,7 @@ export default function TeamScreen() {
         onRequestClose={() => setSelectedMemberForTasks(null)}
       >
         <View className="flex-1 justify-end bg-black/40">
-          <View className="bg-white dark:bg-gray-900 rounded-t-3xl" style={{ maxHeight: '85%' }}>
+          <View className="bg-white dark:bg-gray-900 rounded-t-3xl" style={{ height: '85%' }}>
             <View className="flex-row items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-700">
               <Text className="text-xl font-bold text-gray-900 dark:text-white">
                 Manage Tasks
@@ -258,13 +258,15 @@ export default function TeamScreen() {
                 <Ionicons name="close" size={20} color="#6B7280" />
               </Pressable>
             </View>
-            {selectedMemberForTasks ? (
-              <TaskCapabilityPicker
-                userId={selectedMemberForTasks}
-                editable
-                onClose={() => setSelectedMemberForTasks(null)}
-              />
-            ) : null}
+            <View className="flex-1">
+              {selectedMemberForTasks ? (
+                <TaskCapabilityPicker
+                  userId={selectedMemberForTasks}
+                  editable
+                  onClose={() => setSelectedMemberForTasks(null)}
+                />
+              ) : null}
+            </View>
           </View>
         </View>
       </Modal>

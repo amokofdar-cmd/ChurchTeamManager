@@ -38,6 +38,12 @@ export async function enhancedClockIn(
   selfieUrl: string,
   userName: string,
 ): Promise<ClockIn> {
+  // Runtime guard: selfie is mandatory for every clock-in. Belt-and-suspenders
+  // alongside the clock_ins.selfie_url NOT NULL constraint (migration 003).
+  if (!selfieUrl || selfieUrl.trim() === '') {
+    throw new Error('Selfie is required to clock in');
+  }
+
   const [event, rsvps] = await Promise.all([
     getEventById(eventId),
     getRsvpsForEvent(eventId),

@@ -123,6 +123,12 @@ export const useEventStore = create<EventState>()((set, get) => ({
   },
 
   clockIn: async (eventId, userId, selfieUrl, userName) => {
+    // Store-level guard — reject empty selfies before any service call.
+    if (!selfieUrl || selfieUrl.trim() === '') {
+      const err = new Error('Selfie is required to clock in');
+      set({ error: err.message });
+      throw err;
+    }
     try {
       const record = await enhancedClockIn(eventId, userId, selfieUrl, userName ?? 'Team Member');
       set((s) => ({ clockIns: [...s.clockIns, record] }));

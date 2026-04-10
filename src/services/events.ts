@@ -65,18 +65,9 @@ export async function createTemplate(template: Omit<EventTemplate, 'id' | 'creat
   return data as EventTemplate;
 }
 
-// Clock-In
-export async function clockIn(eventId: string, userId: string, selfieUrl: string): Promise<ClockIn> {
-  const { data, error } = await supabase
-    .from('clock_ins')
-    .insert({ event_id: eventId, user_id: userId, selfie_url: selfieUrl })
-    .select('*, user:profiles!user_id(*)')
-    .single();
-
-  if (error) throw error;
-  return data as ClockIn;
-}
-
+// Clock-In reads only. All clock-in writes must route through
+// `src/services/clockIn.ts::enhancedClockIn`, which enforces the mandatory
+// selfie guard. See Phase 15-04.
 export async function getClockIns(eventId: string): Promise<ClockIn[]> {
   const { data, error } = await supabase
     .from('clock_ins')

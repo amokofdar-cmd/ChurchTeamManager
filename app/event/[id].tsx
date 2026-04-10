@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEventStore } from '../../src/stores/eventStore';
 import { useAuthStore } from '../../src/stores/authStore';
@@ -278,13 +278,45 @@ export default function EventDetailScreen() {
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
   const pendingLateRsvps = rsvps.filter((r) => r.status === 'late' && !r.admin_approved);
 
+  const canClockIn =
+    !isClocked &&
+    selectedEvent.status !== 'completed' &&
+    selectedEvent.status !== 'cancelled';
+
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
+      <Stack.Screen options={{ title: selectedEvent?.title ?? 'Event' }} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
       <ScrollView className="flex-1 px-4 pt-4" keyboardShouldPersistTaps="handled">
+        {/* Prominent Clock-In CTA */}
+        {canClockIn ? (
+          <View className="bg-primary-600 dark:bg-primary-700 rounded-2xl p-5 mb-4 shadow-lg">
+            <View className="flex-row items-center">
+              <View className="w-14 h-14 rounded-full bg-white/20 items-center justify-center mr-4">
+                <Ionicons name="camera" size={28} color="#FFFFFF" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-white text-lg font-bold">Clock In with Selfie</Text>
+                <Text className="text-white/80 text-sm mt-0.5">Tap to take your attendance photo</Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={handleClockIn}
+              disabled={isUploading}
+              className="mt-4 bg-white rounded-xl py-3.5 items-center active:opacity-80"
+              accessibilityRole="button"
+              accessibilityLabel="Clock in with selfie"
+            >
+              <Text className="text-primary-600 font-bold text-base">
+                {isUploading ? 'Uploading…' : 'Take Selfie to Clock In'}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {/* Event Header */}
         <Text className="text-2xl font-bold text-gray-900 dark:text-white">{selectedEvent.title}</Text>
         <Text className="text-base text-gray-500 dark:text-gray-400 mt-1">
@@ -335,9 +367,7 @@ export default function EventDetailScreen() {
             <Text className="text-lg font-semibold text-gray-900 dark:text-white">
               Attendance ({clockIns.length})
             </Text>
-            {!isClocked && selectedEvent.status === 'active' ? (
-              <Button title="Clock In" onPress={handleClockIn} />
-            ) : isClocked ? (
+            {isClocked ? (
               <View className="flex-row items-center">
                 <Ionicons name="checkmark-circle" size={20} color="#10B981" />
                 <Text className="text-sm text-green-600 dark:text-green-400 ml-1">Clocked In</Text>

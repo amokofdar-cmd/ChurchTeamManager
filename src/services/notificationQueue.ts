@@ -22,7 +22,7 @@ export type QueuedNotification =
   | { type: 'event_reminder'; eventId: string; eventTitle: string; startsAt: string; minutesBefore: number }
   | { type: 'task_assignment'; taskId: string; taskTitle: string; eventTitle: string }
   | { type: 'clock_in_reminder'; eventId: string; eventTitle: string }
-  | { type: 'clock_in'; memberName: string; eventTitle: string; isLate: boolean }
+  | { type: 'clock_in'; memberName: string; eventTitle: string; isLate: boolean; selfieUrl?: string }
   | { type: 'task_started'; memberName: string; taskTitle: string; eventTitle: string }
   | { type: 'task_completed'; memberName: string; taskTitle: string; actualMinutes: number; eventTitle: string }
   | { type: 'assigned'; taskTitle: string; eventTitle: string }
@@ -58,7 +58,7 @@ async function dispatchNotification(n: QueuedNotification): Promise<void> {
       await notifyClockInReminder(n.eventId, n.eventTitle);
       break;
     case 'clock_in':
-      await notifyClockIn(n.memberName, n.eventTitle, n.isLate);
+      await notifyClockIn(n.memberName, n.eventTitle, n.isLate, n.selfieUrl);
       break;
     case 'task_started':
       await notifyTaskStarted(n.memberName, n.taskTitle, n.eventTitle);

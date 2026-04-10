@@ -22,7 +22,7 @@ describe('Team Notification Service', () => {
   });
 
   describe('notifyClockIn', () => {
-    it('sends notification with on-time status', async () => {
+    it('sends notification with on-time status and null selfie when omitted', async () => {
       const id = await notifyClockIn('John Doe', 'Sunday Service', false);
 
       expect(id).toBe('notif-id');
@@ -30,7 +30,7 @@ describe('Team Notification Service', () => {
         content: {
           title: 'Team Member Clocked In',
           body: 'John Doe clocked in for Sunday Service',
-          data: { type: 'clock_in' },
+          data: { type: 'clock_in', selfie_url: null },
           sound: true,
         },
         trigger: null,
@@ -45,7 +45,23 @@ describe('Team Notification Service', () => {
         content: {
           title: 'Team Member Clocked In',
           body: 'Jane Smith clocked in (late) for Evening Service',
-          data: { type: 'clock_in' },
+          data: { type: 'clock_in', selfie_url: null },
+          sound: true,
+        },
+        trigger: null,
+      });
+    });
+
+    it('includes selfie_url in notification data when provided', async () => {
+      const url = 'https://example.com/selfies/abc.jpg';
+      const id = await notifyClockIn('John Doe', 'Sunday Service', false, url);
+
+      expect(id).toBe('notif-id');
+      expect(mockScheduleNotificationAsync).toHaveBeenCalledWith({
+        content: {
+          title: 'Team Member Clocked In',
+          body: 'John Doe clocked in for Sunday Service',
+          data: { type: 'clock_in', selfie_url: url },
           sound: true,
         },
         trigger: null,

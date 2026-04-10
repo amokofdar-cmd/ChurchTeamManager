@@ -131,7 +131,7 @@ export default function EventDetailScreen() {
       const eventStart = new Date(selectedEvent.starts_at);
       const now = new Date();
       const isLate = now > eventStart;
-      notifyClockIn(profile.full_name, selectedEvent.title, isLate).catch(() => {});
+      notifyClockIn(profile.full_name, selectedEvent.title, isLate, selfieUrl).catch(() => {});
 
       if (isLate) {
         const myInProgressTasks = tasks.filter(

@@ -2,18 +2,24 @@ import * as Notifications from 'expo-notifications';
 
 /**
  * Sends a local notification when a team member clocks in.
+ *
+ * The optional `selfieUrl` is included in the notification's data payload
+ * (not the body) so a downstream notification handler can render the
+ * selfie thumbnail in a rich notification UI without bloating the
+ * default body text.
  */
 export async function notifyClockIn(
   memberName: string,
   eventTitle: string,
-  isLate: boolean
+  isLate: boolean,
+  selfieUrl?: string
 ): Promise<string> {
   try {
     const identifier = await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Team Member Clocked In',
         body: `${memberName} clocked in${isLate ? ' (late)' : ''} for ${eventTitle}`,
-        data: { type: 'clock_in' },
+        data: { type: 'clock_in', selfie_url: selfieUrl ?? null },
         sound: true,
       },
       trigger: null,

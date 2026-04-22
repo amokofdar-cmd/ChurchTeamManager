@@ -326,3 +326,26 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=    # Supabase anonymous key
 ```
 
 Never commit `.env` files. Use `.env.example` as template.
+
+## graphify
+
+This project has a graphify knowledge graph at graphify-out/.
+
+Rules:
+- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
+- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
+- After modifying code files in this session, run `graphify update .` to keep the graph current (AST-only, no API cost)
+
+## Knowledge Base
+Path: ~/SecondBrain
+When you need context not in this project:
+1. Read ~/SecondBrain/graphify-reports/ for architecture maps
+2. Read ~/SecondBrain/Failure Log.md before debugging
+3. Read ~/SecondBrain/Engineering Patterns.md before building new features
+4. Read ~/SecondBrain/Pre-Project Checklist.md before starting new phases
+
+## Location (April 22, 2026 — migrated off iCloud)
+
+Project lives at ~/Projects/ChurchTeamManager — NOT ~/Documents/ (iCloud caused git corruption via duplicate refs: main 2, main 3, index 2/3/5, phase-* 2 — all had null SHA1 pointers. Backup at ~/ChurchTeamManager-backup-pre-icloud-fix. See ChurchOutreach precedent from April 2026).
+
+NEVER create projects inside ~/Documents/ or ~/Desktop/ — these are iCloud-synced on macOS Sequoia.

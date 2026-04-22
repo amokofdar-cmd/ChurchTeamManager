@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build / cache outputs
+.expo/
+ios/build/
+android/build/
+android/.gradle/
+
+# Graphify itself
+graphify-out/
+
+# Lockfiles
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# OS junk
+.DS_Store
+
+# Large binary assets
+assets/audio/
+assets/video/
+*.mp3
+*.mp4
+*.mov

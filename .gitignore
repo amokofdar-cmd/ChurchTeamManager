@@ -50,3 +50,4 @@ coverage/
 
 # Graphify outputs (regenerated)
 graphify-out/
+.claude/worktrees/
